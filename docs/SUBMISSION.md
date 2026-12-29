@@ -26,7 +26,7 @@ One interactive lab links the three classic levels of neuroscience: a Hodgkin–
 | 0:45 | Lab 1 experiment | Show the strength–duration curve: short pulses need more current; rheobase ≈2.3 µA/cm². |
 | 1:00 | Lab 2 Synapse | Click **HFS** (weight climbs), then **LFS** (weight falls). Note receptors ≠ learning. |
 | 1:25 | Lab 3 Memory | Corrupted cue recovers the letter; mention spurious attractors past capacity. |
-| 1:45 | **Lab 4 Replay (headline)** | Read the crossing curves: cyan old-memory retention climbs with replay, amber newest-memory retention falls. Drag “Replay effort to test” to the sweet spot (3 epochs, ~95%/98%) and complete Mission 4. |
+| 1:45 | **Lab 4 Replay (headline)** | Read the crossing curves: teal old-memory retention climbs with replay, ochre newest-memory retention falls. Drag “Replay effort to test” to the sweet spot (3 epochs, ~95%/98%) and complete Mission 4. |
 | 2:20 | Lab 5 Timing | Click **Causal +10 ms**, then **Anti-causal −10 ms** — same spikes, opposite learning. Point at the window crossing zero. |
 | 2:35 | Research brief | Click **Download research brief** — “the lab writes its own methods and results section.” |
 | 2:50 | Close | “One apparatus, five scales, two emergent lessons — the replay trade-off and timing causality — and every claim is a live, exportable simulation.” |
