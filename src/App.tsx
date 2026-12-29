@@ -2,13 +2,15 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import SpikeLab from './components/SpikeLab';
 import SynapseLab from './components/SynapseLab';
 import MemoryLab from './components/MemoryLab';
+import ReplayLab from './components/ReplayLab';
 
-type TabId = 'spike' | 'synapse' | 'memory';
+type TabId = 'spike' | 'synapse' | 'memory' | 'replay';
 
 const LABS: { id: TabId; title: string; sub: string; mission: string }[] = [
   { id: 'spike', title: '1 · Spike Lab', sub: 'Hodgkin–Huxley neuron', mission: 'fire' },
   { id: 'synapse', title: '2 · Synapse Lab', sub: 'Plasticity: LTP → LTD', mission: 'strengthen' },
   { id: 'memory', title: '3 · Memory Net Lab', sub: 'Hopfield associative memory', mission: 'remember' },
+  { id: 'replay', title: '4 · Forgetting & Replay', sub: 'Does replay rescue old memories?', mission: 'protect' },
 ];
 
 interface MissionDef {
@@ -36,6 +38,12 @@ const MISSIONS: MissionDef[] = [
     title: 'Remember',
     body: 'Store patterns in a Hopfield network, corrupt one with noise, and watch energy descent reconstruct it — or fail trying.',
     tab: 'memory',
+  },
+  {
+    id: 'protect',
+    title: 'Protect',
+    body: 'Sweep replay effort in the capstone experiment and find the sweet spot where old memories survive without blocking the newest one.',
+    tab: 'replay',
   },
   {
     id: 'reflect',
@@ -82,6 +90,18 @@ const QUIZ: { q: string; options: string[]; answer: number; explain: string }[] 
       'Weight is the stored change; the test response is what an electrode measures (weight × receptor availability). Separating induction from expression is exactly why that slider exists.',
   },
   {
+    q: 'In the Replay experiment, why does heavy replay eventually hurt the newest memory?',
+    options: [
+      'Replay deletes the newest pattern from storage',
+      'Synapses are bounded: committing them to old patterns leaves less capacity for the new one',
+      'Recall stops converging after 3 epochs',
+      'Noise increases with replay',
+    ],
+    answer: 1,
+    explain:
+      'Weight is a shared, finite resource. Rehearsing old patterns saturates synapses toward the old associations, so the newest pattern cannot overwrite enough of them — old retention rises toward ~99% while new retention falls. The sweet spot is where both fit.',
+  },
+  {
     q: 'When the Hopfield network settles on the wrong pattern, it has…',
     options: [
       'Crashed',
@@ -105,6 +125,9 @@ const REFERENCES: { cite: string; note: string }[] = [
   { cite: 'Shouval, H. Z., Bear, M. F. & Cooper, L. N. (2002). A unified model of NMDA receptor-dependent bidirectional synaptic plasticity.', note: 'PNAS 99 — calcium-control formulation relating Ca²⁺ levels to kinase/phosphatase balance.' },
   { cite: 'Hopfield, J. J. (1982). Neural networks and physical systems with emergent collective computational abilities.', note: 'PNAS 79 — energy-function associative memory implemented in Lab 3.' },
   { cite: 'Kandel, E. R., Koester, J. D., Mack, S. H. & Siegelbaum, S. A. Principles of Neural Science.', note: 'Standard textbook reference for channel biophysics, synaptic transmission and learning (McGraw-Hill).' },
+  { cite: 'McClelland, J. L., McNaughton, B. L. & O’Reilly, R. C. (1995). Why there are complementary learning systems in the hippocampus and neocortex.', note: 'Psychological Review 102(3) — fast episodic learner + slow cortical learner; the theory Lab 4’s trade-off motivates.' },
+  { cite: 'French, R. M. (1999). Catastrophic forgetting in connectionist networks.', note: 'Trends in Cognitive Sciences 3(4) — sequential learning overwriting earlier knowledge, reproduced in Lab 4.' },
+  { cite: 'Rasch, B. & Born, J. (2013). About sleep’s role in memory.', note: 'Physiological Reviews 93(2) — sleep replay and consolidation evidence behind Lab 4’s biological framing.' },
 ];
 
 const SUBMISSION_DESCRIPTION = `NeuroScope — From Spike to Memory
@@ -113,7 +136,7 @@ PROBLEM
 Neuroscience students meet the action potential, synaptic plasticity, and associative memory as three disconnected textbook chapters. The mechanisms linking them — ionic currents, calcium-dependent strengthening, and attractor dynamics — are usually only seen as static diagrams. NeuroScope unifies them into one interactive computational-neuroscience laboratory.
 
 WHAT IT IS
-An entirely client-side web app (React + TypeScript, no backend, no accounts, no personal data) with three linked simulation labs and a guided mission arc:
+An entirely client-side web app (React + TypeScript, no backend, no accounts, no personal data) with three core simulation labs, a Forgetting & Replay capstone experiment, and a guided mission arc:
 
 1) SPIKE LAB — a Hodgkin–Huxley (1952) conductance model of the squid axon patch. Users vary injected-current amplitude and duration, test subthreshold vs suprathreshold responses, and inspect Na+ (m, h) and K+ (n) gate trajectories at the voltage peak.
 
@@ -121,7 +144,9 @@ An entirely client-side web app (React + TypeScript, no backend, no accounts, no
 
 3) MEMORY NET LAB — a Hopfield (1982) associative-memory network. Users store pixel patterns (including a drawable custom pattern), corrupt one with noise, and watch asynchronous updates descend an energy landscape to recover — or fail to recover — the original, including spurious attractors beyond capacity.
 
-All three labs feed one narrative mission sequence (Fire → Strengthen → Remember → Reflect) with an in-app concept check, model notes stating equations, assumptions and limitations, and an exportable lab report. Each lab also includes a computed experiment panel (strength–duration curve, protocol comparison table, Hopfield capacity sweep) and CSV export of raw traces for analysis in notebooks or spreadsheets.
+4) FORGETTING & REPLAY (capstone experiment) — asks whether replaying older memories can protect them from being overwritten by newer learning in a bounded-weight network. Sweeping replay effort across seeds reveals a stability–plasticity trade-off with an interior sweet spot: no replay leaves old memories at ~69% while the newest is ~100%; moderate replay retains both at ~95%+; heavy replay pushes old retention to ~99% but drops the newest to ~79%. Results plot with mean ± SEM bands, auto-generate a research brief (question, method, results table, interpretation, limitations), and export CSV.
+
+All four labs feed one narrative mission sequence (Fire → Strengthen → Remember → Protect → Reflect) with an in-app concept check, model notes stating equations, assumptions and limitations, and an exportable lab report. Each lab also includes a computed experiment panel (strength–duration curve, protocol comparison table, Hopfield capacity sweep) and CSV export of raw traces for analysis in notebooks or spreadsheets.
 
 SCIENTIFIC HONESTY
 Lab 1 is the published biophysical model. Labs 2–3 are established simplified models; the app labels their assumptions and failure modes in the UI rather than overstating fidelity. Nothing here is diagnostic or clinical, and no patient data is used.
@@ -197,7 +222,7 @@ function Quiz({ onComplete }: { onComplete: () => void }) {
       })}
       {answeredAll && (
         <p className="outcome outcome-info" aria-live="polite">
-          <strong>Mission 4 complete — Reflect. 🎉</strong>
+          <strong>Mission 5 complete — Reflect. 🎉</strong>
           <p>
             You answered all four concept checks. Revisit the labs and try to break each model on purpose: that is
             where real understanding lives.
@@ -211,7 +236,7 @@ function Quiz({ onComplete }: { onComplete: () => void }) {
 export default function App() {
   const [tab, setTab] = useState<TabId>('spike');
   const [missions, setMissions] = useState<Record<string, boolean>>(loadMissions);
-  const [summaries, setSummaries] = useState<Record<TabId, string>>({ spike: '', synapse: '', memory: '' });
+  const [summaries, setSummaries] = useState<Record<TabId, string>>({ spike: '', synapse: '', memory: '', replay: '' });
   const [checklist, setChecklist] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
@@ -242,13 +267,14 @@ export default function App() {
       '# NeuroScope lab report',
       `Generated ${new Date().toLocaleString()} — educational models only, not for clinical use.`,
       '',
-      `Missions completed: ${doneCount}/4`,
+      `Missions completed: ${doneCount}/${MISSIONS.length}`,
       ...MISSIONS.map((m) => `- [${missions[m.id] ? 'x' : ' '}] ${m.title}`),
       '',
       '## Latest lab readings',
       summaries.spike || '- Spike Lab: not run yet',
       summaries.synapse || '- Synapse Lab: not run yet',
       summaries.memory || '- Memory Lab: not run yet',
+      summaries.replay || '- Replay Lab: not run yet',
       '',
       '## References',
       ...REFERENCES.map((r) => `- ${r.cite} ${r.note}`),
@@ -274,7 +300,7 @@ export default function App() {
             Neuro<span>Scope</span>
           </a>
           <span className="nav-progress" aria-live="polite">
-            Missions {doneCount}/4
+            Missions {doneCount}/{MISSIONS.length}
           </span>
           <nav className="nav-links" aria-label="Page sections">
             <a href="#labs">Labs</a>
@@ -305,7 +331,7 @@ export default function App() {
             </button>
           </div>
           <div className="hero-stats">
-            <div className="hero-stat"><strong>3 labs</strong>one connected story</div>
+            <div className="hero-stat"><strong>4 labs</strong>one connected story</div>
             <div className="hero-stat"><strong>0 sign-ups</strong>no backend, no tracking</div>
             <div className="hero-stat"><strong>1952 → 1982</strong>classic models, live</div>
             <div className="hero-stat"><strong>100% client-side</strong>works offline after load</div>
@@ -334,8 +360,8 @@ export default function App() {
               </div>
             ))}
           </div>
-          <div className="progress-track" role="progressbar" aria-valuenow={doneCount} aria-valuemin={0} aria-valuemax={4} aria-label="Mission progress">
-            <div className="progress-fill" style={{ width: `${(doneCount / 4) * 100}%` }} />
+          <div className="progress-track" role="progressbar" aria-valuenow={doneCount} aria-valuemin={0} aria-valuemax={MISSIONS.length} aria-label="Mission progress">
+            <div className="progress-fill" style={{ width: `${(doneCount / MISSIONS.length) * 100}%` }} />
           </div>
         </section>
 
@@ -363,6 +389,7 @@ export default function App() {
           {tab === 'spike' && <SpikeLab onComplete={() => completeMission('fire')} onSummary={setSummary('spike')} />}
           {tab === 'synapse' && <SynapseLab onComplete={() => completeMission('strengthen')} onSummary={setSummary('synapse')} />}
           {tab === 'memory' && <MemoryLab onComplete={() => completeMission('remember')} onSummary={setSummary('memory')} />}
+          {tab === 'replay' && <ReplayLab onComplete={() => completeMission('protect')} onSummary={setSummary('replay')} />}
         </section>
 
         <section className="block" id="notes">
@@ -412,6 +439,21 @@ export default function App() {
                 which spurious attractors appear — demonstrated live rather than hidden.
               </p>
             </div>
+            <div className="card">
+              <h3>Lab 4 · Bounded learning &amp; replay</h3>
+              <div className="eq">ΔW_ij = clip(W_ij + ξ_i·ξ_j/N, ±W_max), then replay older patterns R times</div>
+              <p>
+                Sequential memories overwrite each other through saturated synapses (catastrophic forgetting, French
+                1999). Sweeping replay effort R across paired random seeds traces the stability–plasticity
+                trade-off: old retention climbs with R while newest retention eventually falls, with an interior
+                sweet spot where both exceed ~90%.
+              </p>
+              <p className="fine-print">
+                Limits: a bounded-weight caricature of complementary learning systems (McClelland et al., 1995)
+                and sleep replay (Rasch &amp; Born, 2013) — qualitative mechanism, not a quantitative model of
+                hippocampal–cortical consolidation.
+              </p>
+            </div>
           </div>
 
           <div className="card" style={{ marginTop: 16 }}>
@@ -443,7 +485,7 @@ export default function App() {
 
         <section className="block" id="quiz">
           <h2 className="section-title">Concept check — Reflect</h2>
-          <p className="section-sub">Four questions that test the mechanisms, not vocabulary. Completing this finishes Mission 4.</p>
+          <p className="section-sub">Five questions that test the mechanisms, not vocabulary. Completing this finishes Mission 5.</p>
           <Quiz onComplete={() => completeMission('reflect')} />
         </section>
 
