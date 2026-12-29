@@ -1,6 +1,7 @@
 import { computeStrengthDuration, simulateHH, summariseHH } from '../src/models/hodgkinHuxley';
 import { simulatePlasticity } from '../src/models/plasticity';
 import { PRESET_PATTERNS, corrupt, recall, rowsToPattern, trainHopfield } from '../src/models/hopfield';
+import { DEFAULT_REPLAY_PARAMS, runReplayExperiment, sweetSpot } from '../src/models/replay';
 
 let failures = 0;
 function check(name: string, ok: boolean, detail: string) {
@@ -43,6 +44,31 @@ for (const { id, pat } of presets) {
   check(`Hopfield recall '${id}' from 25% noise`, r.accuracy >= 0.9, `acc=${(r.accuracy * 100).toFixed(0)}% sweeps=${r.sweeps} converged=${r.converged}`);
   check(`Hopfield energy non-increasing for '${id}'`, mono, `E ${r.energies[0].toFixed(2)} -> ${r.energies[r.energies.length - 1].toFixed(2)}`);
 }
+
+// --- Replay experiment (Lab 4) ---
+const replayPts = runReplayExperiment(DEFAULT_REPLAY_PARAMS);
+const rp = (e: number) => replayPts.find((p) => p.replayEpochs === e)!;
+const sweet = sweetSpot(replayPts);
+check(
+  'Replay protects old memories (replay=2 old >> replay=0 old)',
+  rp(2).oldMean > rp(0).oldMean + 0.12,
+  `old ${Math.round(rp(0).oldMean * 100)}% -> ${Math.round(rp(2).oldMean * 100)}%`,
+);
+check(
+  'Moderate replay keeps newest memory intact (replay=2 new >= 95%)',
+  rp(2).newMean >= 0.95,
+  `newest at replay=2: ${Math.round(rp(2).newMean * 100)}%`,
+);
+check(
+  'Heavy replay trades off newest memory (replay=6 new < replay=2 new - 10pts)',
+  rp(6).newMean < rp(2).newMean - 0.1,
+  `newest ${Math.round(rp(2).newMean * 100)}% -> ${Math.round(rp(6).newMean * 100)}% while old rises to ${Math.round(rp(6).oldMean * 100)}%`,
+);
+check(
+  'Sweet spot retains both old and new >= 90%',
+  Math.min(sweet.oldMean, sweet.newMean) >= 0.9,
+  `replay=${sweet.replayEpochs} old=${Math.round(sweet.oldMean * 100)}% new=${Math.round(sweet.newMean * 100)}%`,
+);
 
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
 process.exit(failures === 0 ? 0 : 1);
