@@ -77,7 +77,7 @@ export default function Plot({ series, xLabel, yLabel, height = 240, yMin, yMax,
     const Y = (v: number) => padT + (1 - (v - lo) / (hi - lo)) * plotH;
 
     // zero line
-    ctx.strokeStyle = 'rgba(226,232,240,0.35)';
+    ctx.strokeStyle = 'rgba(23,29,36,0.45)';
     ctx.lineWidth = 1;
     ctx.beginPath();
     ctx.moveTo(padL, Y(0));
@@ -85,8 +85,8 @@ export default function Plot({ series, xLabel, yLabel, height = 240, yMin, yMax,
     ctx.stroke();
 
     // grid + y labels
-    ctx.font = '11px system-ui, sans-serif';
-    ctx.fillStyle = 'rgba(226,232,240,0.65)';
+    ctx.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+    ctx.fillStyle = 'rgba(61,70,82,0.9)';
     ctx.textAlign = 'right';
     ctx.textBaseline = 'middle';
     const rawStep = (hi - lo) / 4;
@@ -95,7 +95,7 @@ export default function Plot({ series, xLabel, yLabel, height = 240, yMin, yMax,
     const step = (norm < 1.5 ? 1 : norm < 3.5 ? 2 : norm < 7.5 ? 5 : 10) * mag;
     for (let v = Math.ceil(lo / step) * step; v <= hi + 1e-9; v += step) {
       const y = Y(v);
-      ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+      ctx.strokeStyle = 'rgba(23,29,36,0.10)';
       ctx.beginPath();
       ctx.moveTo(padL, y);
       ctx.lineTo(padL + plotW, y);
@@ -147,7 +147,7 @@ export default function Plot({ series, xLabel, yLabel, height = 240, yMin, yMax,
     }
 
     // axis titles
-    ctx.fillStyle = 'rgba(226,232,240,0.8)';
+    ctx.fillStyle = 'rgba(61,70,82,0.95)';
     ctx.textAlign = 'center';
     ctx.fillText(xLabel, padL + plotW / 2, height - 14);
     ctx.save();

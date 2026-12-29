@@ -114,8 +114,8 @@ export default function ReplayLab({ onComplete, onSummary }: Props) {
           </label>
           {focus && (
             <p className="fine-print" aria-live="polite">
-              At R={focus.replayEpochs}: old memories <strong style={{ color: '#fff' }}>{pct(focus.oldMean)}</strong>, newest{' '}
-              <strong style={{ color: '#fff' }}>{pct(focus.newMean)}</strong>.
+              At R={focus.replayEpochs}: old memories <strong style={{ color: '#171d24' }}>{pct(focus.oldMean)}</strong>, newest{' '}
+              <strong style={{ color: '#171d24' }}>{pct(focus.newMean)}</strong>.
             </p>
           )}
           <div className="mission-check" aria-live="polite">
@@ -145,14 +145,14 @@ export default function ReplayLab({ onComplete, onSummary }: Props) {
             series={[
               {
                 label: 'Old memories',
-                color: '#22d3ee',
+                color: '#0e7a67',
                 data: points.map((p) => p.oldMean),
                 upper: points.map((p) => Math.min(1, p.oldMean + p.oldSem)),
                 lower: points.map((p) => Math.max(0, p.oldMean - p.oldSem)),
               },
               {
                 label: 'Newest memory',
-                color: '#fbbf24',
+                color: '#c08a06',
                 data: points.map((p) => p.newMean),
                 upper: points.map((p) => Math.min(1, p.newMean + p.newSem)),
                 lower: points.map((p) => Math.max(0, p.newMean - p.newSem)),
@@ -171,7 +171,7 @@ export default function ReplayLab({ onComplete, onSummary }: Props) {
                 : focusIdx === 0
                   ? 'With no replay the newest memory is perfect but old ones have been overwritten down to ' +
                     pct(baseline.oldMean) +
-                    '. Raise replay effort and watch the cyan curve climb.'
+                    '. Raise replay effort and watch the teal curve climb.'
                   : 'Too much replay rehearses the past at the expense of the present. The brain’s answer — a fast learner plus a slow consolidator, with sleep replay — exists precisely because one learning rate cannot do both.'}
             </p>
           </div>
@@ -205,7 +205,7 @@ export default function ReplayLab({ onComplete, onSummary }: Props) {
           </thead>
           <tbody>
             {points.map((p) => (
-              <tr key={p.replayEpochs} style={p.replayEpochs === sweet.replayEpochs ? { background: 'rgba(52,211,153,0.12)' } : undefined}>
+              <tr key={p.replayEpochs} style={p.replayEpochs === sweet.replayEpochs ? { background: 'rgba(14,122,103,0.12)' } : undefined}>
                 <td>{p.replayEpochs}{p.replayEpochs === sweet.replayEpochs ? ' ← sweet spot' : ''}</td>
                 <td>{pm(p.oldMean, p.oldSem)}</td>
                 <td>{pm(p.newMean, p.newSem)}</td>

@@ -115,21 +115,21 @@ export default function TimingLab({ onComplete, onSummary }: Props) {
           </div>
 
           <svg viewBox="0 0 520 150" className="synapse-svg" role="img" aria-label={`Pre and post spike timeline with post spike ${dt} milliseconds relative to pre`}>
-            <line x1="30" y1="46" x2="490" y2="46" stroke="rgba(148,163,184,0.35)" strokeWidth="1.5" />
-            <line x1="30" y1="106" x2="490" y2="106" stroke="rgba(148,163,184,0.35)" strokeWidth="1.5" />
-            <line x1={postX} y1="58" x2="260" y2="58" stroke="#fbbf24" strokeWidth="2" />
-            <text x="480" y="26" textAnchor="end" fill="#94a3b8" fontSize="13">×{pairs} pairings</text>
-            <line x1="260" y1="18" x2="260" y2="46" stroke="#22d3ee" strokeWidth="4" strokeLinecap="round" />
-            <circle cx="260" cy="14" r="5" fill="#22d3ee" />
-            <text x="212" y="18" fill="#a5f3fc" fontSize="14" fontWeight="700">PRE</text>
-            <line x1={postX} y1="78" x2={postX} y2="106" stroke="#a78bfa" strokeWidth="4" strokeLinecap="round" />
-            <circle cx={postX} cy="74" r="5" fill="#a78bfa" />
-            <text x={Math.min(452, postX + 10)} y="78" fill="#ddd6fe" fontSize="14" fontWeight="700">POST</text>
-            <text x={260 + (postX - 260) / 2} y="52" textAnchor="middle" fill="#fde68a" fontSize="13">
+            <line x1="30" y1="46" x2="490" y2="46" stroke="rgba(23,29,36,0.4)" strokeWidth="1.5" />
+            <line x1="30" y1="106" x2="490" y2="106" stroke="rgba(23,29,36,0.4)" strokeWidth="1.5" />
+            <line x1={postX} y1="58" x2="260" y2="58" stroke="#c08a06" strokeWidth="2" />
+            <text x="480" y="26" textAnchor="end" fill="#6e7268" fontSize="13">×{pairs} pairings</text>
+            <line x1="260" y1="18" x2="260" y2="46" stroke="#0e7a67" strokeWidth="4" strokeLinecap="round" />
+            <circle cx="260" cy="14" r="5" fill="#0e7a67" />
+            <text x="212" y="18" fill="#0e7a67" fontSize="14" fontWeight="700">PRE</text>
+            <line x1={postX} y1="78" x2={postX} y2="106" stroke="#7a5aa6" strokeWidth="4" strokeLinecap="round" />
+            <circle cx={postX} cy="74" r="5" fill="#7a5aa6" />
+            <text x={Math.min(452, postX + 10)} y="78" fill="#5b4382" fontSize="14" fontWeight="700">POST</text>
+            <text x={260 + (postX - 260) / 2} y="52" textAnchor="middle" fill="#8a5c06" fontSize="13">
               Δt = {dt > 0 ? '+' : ''}{dt.toFixed(1)} ms
             </text>
             {[100, 180, 340, 420].map((x) => (
-              <text key={x} x={x} y="140" textAnchor="middle" fill="#64748b" fontSize="12">
+              <text key={x} x={x} y="140" textAnchor="middle" fill="#9a9a8d" fontSize="12">
                 {Math.round((x - 260) / 8)} ms
               </text>
             ))}
@@ -141,7 +141,7 @@ export default function TimingLab({ onComplete, onSummary }: Props) {
             yLabel="Δw per pairing (%)"
             xTickLabels={windowPts.map((p) => String(p.dtMs))}
             ariaLabel={`STDP window: positive for causal timing, negative for anti-causal, decaying to near zero by 25 milliseconds. Current single pairing effect ${single.toFixed(2)} percent.`}
-            series={[{ label: 'STDP window (Bi & Poo form)', color: '#22d3ee', data: windowPts.map((p) => p.deltaPct) }]}
+            series={[{ label: 'STDP window (Bi & Poo form)', color: '#0e7a67', data: windowPts.map((p) => p.deltaPct) }]}
           />
           <div className="outcome outcome-info" aria-live="polite">
             <strong>{outcome.title}</strong>

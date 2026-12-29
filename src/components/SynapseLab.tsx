@@ -122,20 +122,20 @@ export default function SynapseLab({ onComplete, onSummary }: Props) {
         </div>
 
         <svg viewBox="0 0 520 130" className="synapse-svg" role="img" aria-label={`Synapse diagram showing ${receptors} postsynaptic AMPA receptors`}>
-          <rect x="30" y="12" width="200" height="46" rx="18" fill="#312e81" stroke="#818cf8" />
-          <text x="130" y="40" textAnchor="middle" fill="#e0e7ff" fontSize="14">Presynaptic terminal</text>
+          <rect x="30" y="12" width="200" height="46" rx="10" fill="#171d24" />
+          <text x="130" y="40" textAnchor="middle" fill="#f5f1e8" fontSize="14">Presynaptic terminal</text>
           {[80, 115, 150, 185].map((x) => (
-            <circle key={x} cx={x} cy={70} r="5" fill="#fbbf24" />
+            <circle key={x} cx={x} cy={70} r="5" fill="#c08a06" />
           ))}
-          <rect x="262" y="58" width="44" height="10" rx="5" fill="#22d3ee" />
-          <text x="284" y="84" textAnchor="middle" fill="#a5f3fc" fontSize="12">synaptic cleft</text>
-          <rect x="30" y="96" width="200" height="24" rx="10" fill="#164e63" stroke="#22d3ee" />
+          <rect x="262" y="58" width="44" height="10" rx="5" fill="#0e7a67" />
+          <text x="284" y="84" textAnchor="middle" fill="#0e7a67" fontSize="12">synaptic cleft</text>
+          <rect x="30" y="96" width="200" height="24" rx="8" fill="#ece5d3" stroke="#c4b996" />
           {Array.from({ length: receptors }).map((_, i) => (
-            <rect key={i} x={52 + i * 20} y={88} width={10} height={16} rx={3} fill="#22d3ee" />
+            <rect key={i} x={52 + i * 20} y={88} width={10} height={16} rx={3} fill="#0e7a67" />
           ))}
-          <text x="332" y="52" fill="#e2e8f0" fontSize="15">AMPA receptors: {receptors}</text>
-          <text x="332" y="78" fill="#94a3b8" fontSize="13">weight = {result.finalWeight.toFixed(2)}× baseline</text>
-          <text x="332" y="102" fill="#94a3b8" fontSize="13">test pulse = {result.testResponse.toFixed(2)}</text>
+          <text x="332" y="52" fill="#171d24" fontSize="15">AMPA receptors: {receptors}</text>
+          <text x="332" y="78" fill="#6e7268" fontSize="13">weight = {result.finalWeight.toFixed(2)}× baseline</text>
+          <text x="332" y="102" fill="#6e7268" fontSize="13">test pulse = {result.testResponse.toFixed(2)}</text>
         </svg>
 
         <Plot
@@ -143,14 +143,14 @@ export default function SynapseLab({ onComplete, onSummary }: Props) {
           xLabel="Pulse number"
           yLabel="Synaptic weight (× baseline)"
           ariaLabel={`Synaptic weight over ${pulses} pulses, ending at ${result.finalWeight.toFixed(2)} times baseline.`}
-          series={[{ label: 'Synaptic weight', color: '#22d3ee', data: result.trace.map((p) => p.weight) }]}
+          series={[{ label: 'Synaptic weight', color: '#0e7a67', data: result.trace.map((p) => p.weight) }]}
         />
         <Plot
           height={150}
           xLabel="Pulse number"
           yLabel="Ca²⁺ proxy (a.u.)"
           ariaLabel={`Calcium proxy peaking at ${result.maxCa.toFixed(2)} arbitrary units.`}
-          series={[{ label: 'Ca²⁺ after each pulse', color: '#fbbf24', data: result.trace.map((p) => p.ca) }]}
+          series={[{ label: 'Ca²⁺ after each pulse', color: '#c08a06', data: result.trace.map((p) => p.ca) }]}
         />
         <div className="outcome outcome-info" aria-live="polite">
           <strong>{result.outcome}</strong>

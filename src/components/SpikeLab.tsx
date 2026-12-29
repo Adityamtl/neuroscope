@@ -52,9 +52,9 @@ export default function SpikeLab({ onComplete, onSummary }: Props) {
   }, [amplitude, durationMs, summary, onSummary]);
 
   const gates = [
-    { label: 'm — Na⁺ activation', value: peakPoint?.m ?? 0, color: '#22d3ee' },
-    { label: 'h — Na⁺ inactivation', value: peakPoint?.h ?? 0, color: '#a78bfa' },
-    { label: 'n — K⁺ activation', value: peakPoint?.n ?? 0, color: '#fbbf24' },
+    { label: 'm — Na⁺ activation', value: peakPoint?.m ?? 0, color: '#0e7a67' },
+    { label: 'h — Na⁺ inactivation', value: peakPoint?.h ?? 0, color: '#7a5aa6' },
+    { label: 'n — K⁺ activation', value: peakPoint?.n ?? 0, color: '#c08a06' },
   ];
 
   return (
@@ -135,8 +135,8 @@ export default function SpikeLab({ onComplete, onSummary }: Props) {
           yMax={60}
           ariaLabel={`Membrane voltage trace. ${summary.spikes} spikes, peak ${summary.peakV.toFixed(1)} millivolts.`}
           series={[
-            { label: 'Membrane voltage V', color: '#22d3ee', data: trace.map((p) => p.V) },
-            { label: 'Injected current (scaled)', color: '#f472b6', data: trace.map((p) => p.Iinj * 3 - 75) },
+            { label: 'Membrane voltage V', color: '#0e7a67', data: trace.map((p) => p.V) },
+            { label: 'Injected current (scaled)', color: '#d9481f', data: trace.map((p) => p.Iinj * 3 - 75) },
           ]}
         />
         <div className="outcome outcome-info" aria-live="polite">
@@ -173,15 +173,15 @@ export default function SpikeLab({ onComplete, onSummary }: Props) {
           xTickLabels={strengthDuration.map((p) => String(p.durationMs))}
           ariaLabel="Strength duration curve: threshold current falls as pulse duration increases, approaching a rheobase near 2.2 microamps per square centimetre."
           series={[
-            { label: 'Minimum spiking amplitude', color: '#22d3ee', data: strengthDuration.map((p) => p.thresholdAmplitude) },
-            { label: `Your amplitude (${amplitude.toFixed(1)})`, color: '#f472b6', data: strengthDuration.map(() => amplitude) },
+            { label: 'Minimum spiking amplitude', color: '#0e7a67', data: strengthDuration.map((p) => p.thresholdAmplitude) },
+            { label: `Your amplitude (${amplitude.toFixed(1)})`, color: '#d9481f', data: strengthDuration.map(() => amplitude) },
           ]}
         />
         <p className="fine-print">
           Each point is computed live: the smallest amplitude (0.1 µA/cm² steps) that spikes at that duration.
           Short pulses waste charge while the membrane charges up, so they need more current; long pulses approach
           the rheobase (≈{strengthDuration[strengthDuration.length - 1]?.thresholdAmplitude.toFixed(1)} µA/cm² here).
-          Points are sampled durations, spaced evenly for readability. Wherever your pink line sits above the cyan
+          Points are sampled durations, spaced evenly for readability. Wherever your vermilion line sits above the teal
           curve, you spike.
         </p>
       </aside>

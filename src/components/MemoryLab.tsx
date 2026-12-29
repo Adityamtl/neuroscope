@@ -128,8 +128,8 @@ export default function MemoryLab({ onComplete, onSummary }: Props) {
         const v = maxAbs === 0 ? 0 : W[i][j] / maxAbs;
         ctx.fillStyle =
           v >= 0
-            ? `rgba(34,211,238,${Math.abs(v).toFixed(3)})`
-            : `rgba(244,114,182,${Math.abs(v).toFixed(3)})`;
+            ? `rgba(14,122,103,${Math.abs(v).toFixed(3)})`
+            : `rgba(199,62,99,${Math.abs(v).toFixed(3)})`;
         ctx.fillRect(j * cell, i * cell, Math.ceil(cell), Math.ceil(cell));
       }
     }
@@ -268,10 +268,10 @@ export default function MemoryLab({ onComplete, onSummary }: Props) {
           xLabel="Sweep"
           yLabel="Energy E"
           ariaLabel={`Energy descending from ${result.energies[0]?.toFixed(1)} to ${result.energies[result.energies.length - 1]?.toFixed(1)} over ${result.sweeps} sweeps.`}
-          series={[{ label: 'E = −½ sᵀWs', color: '#a78bfa', data: result.energies }]}
+          series={[{ label: 'E = −½ sᵀWs', color: '#7a5aa6', data: result.energies }]}
         />
         <h3>Weight matrix W ({N}×{N})</h3>
-        <canvas ref={weightCanvasRef} style={{ width: 176, height: 176 }} className="weight-canvas" role="img" aria-label="Heatmap of the synaptic weight matrix, cyan positive, pink negative" />
+        <canvas ref={weightCanvasRef} style={{ width: 176, height: 176 }} className="weight-canvas" role="img" aria-label="Heatmap of the synaptic weight matrix, teal positive, rose negative" />
         <p className="fine-print">Hebbian rule: neurons that fire together wire together — W accumulates p·pᵀ over stored patterns, zero diagonal.</p>
         <div className="btn-row" style={{ marginTop: 10 }}>
           <button
@@ -290,7 +290,7 @@ export default function MemoryLab({ onComplete, onSummary }: Props) {
         <ul className="explain-list">
           <li>Each asynchronous flip can only lower E — the network is a physical descent to an attractor.</li>
           <li>Stored patterns are carved as minima; nearby cues roll into the same minimum.</li>
-          <li>Pink-outlined pixels (when settled) show exactly where recall disagrees with the target.</li>
+          <li>Red-outlined pixels (when settled) show exactly where recall disagrees with the target.</li>
         </ul>
       </aside>
     </div>
@@ -300,7 +300,7 @@ export default function MemoryLab({ onComplete, onSummary }: Props) {
       <p className="fine-print" style={{ marginBottom: 12 }}>
         Recall accuracy as patterns are added one at a time (your currently stored set, in order), averaged over
         two corruption seeds. Target is your selected pattern, or the last stored one if it is not stored yet.
-        Watch the pink corner grow — that is interference approaching capacity (≈0.14 × {N} ≈ {Math.round(0.14 * N)} patterns here).
+        Watch the red corner grow — that is interference approaching capacity (≈0.14 × {N} ≈ {Math.round(0.14 * N)} patterns here).
       </p>
       {capacitySweep.length === 0 ? (
         <p className="fine-print">Store at least one pattern (tick “store”) to run this experiment.</p>
@@ -323,12 +323,12 @@ export default function MemoryLab({ onComplete, onSummary }: Props) {
                     key={ci}
                     style={{
                       textAlign: 'center',
-                      color: '#fff',
+                      color: '#171d24',
                       fontWeight: 700,
                       background:
                         acc >= 0.9
-                          ? `rgba(52,211,153,${0.18 + acc * 0.3})`
-                          : `rgba(244,114,182,${0.15 + (1 - acc) * 0.35})`,
+                          ? `rgba(14,122,103,${0.18 + acc * 0.3})`
+                          : `rgba(199,62,99,${0.15 + (1 - acc) * 0.35})`,
                     }}
                   >
                     {(acc * 100).toFixed(0)}%
