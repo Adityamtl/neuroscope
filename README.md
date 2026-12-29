@@ -14,6 +14,11 @@ no tracking, no personal data.
 3. **Memory Net Lab** — Hopfield (1982) associative memory. Store pixel patterns (presets or draw your own),
    corrupt one with noise, and watch asynchronous updates descend the energy landscape — including spurious
    attractors past capacity. Weight-matrix heatmap and per-sweep energy plot included.
+4. **Forgetting & Replay (capstone experiment)** — asks whether replaying older memories protects them from
+   being overwritten by newer learning in a bounded-weight network. Sweeping replay effort across paired seeds
+   traces a stability–plasticity trade-off (no replay: old ≈69%, new ≈100%; sweet spot R=3: both ≈95%+;
+   heavy replay: old ≈99%, new ≈79%), with mean ± SEM bands, a results table, CSV export, and an
+   auto-generated research brief (question, method, results, interpretation, limitations).
 
 Each lab also carries a small computed **experiment panel** — a live strength–duration curve (Lab 1), an
 all-presets comparison table (Lab 2), and a capacity sweep of recall vs stored-patterns × noise (Lab 3) — plus
@@ -43,9 +48,10 @@ npm run preview  # preview the production build
 npm run verify   # bundles scripts/verify-models.ts with esbuild and runs it in Node
 ```
 
-Checks include: HH subthreshold/threshold/repetitive-firing behaviour at the exact preset values;
-HFS strengthens / LFS weakens / receptors scale expression only; Hopfield recall ≥90% from 25% noise for all
-preset patterns with monotonically non-increasing energy.
+Checks include: HH subthreshold/threshold/repetitive-firing behaviour at the exact preset values and the
+strength–duration curve; HFS strengthens / LFS weakens / receptors scale expression only; Hopfield recall ≥90%
+from 25% noise for all preset patterns with monotonically non-increasing energy; and the Lab 4 replay trade-off
+(replay rescues old memories, moderate replay keeps the newest intact, heavy replay trades it off).
 
 ## Deploy (pick one, ~2 minutes)
 
@@ -59,11 +65,12 @@ Then follow the in-app **Submission kit**: copy-paste project description, pre-s
 ## Tech / structure
 
 - React + TypeScript + Vite, custom CSS (no UI framework), Canvas plots (`src/components/Plot.tsx`)
-- Pure model modules: `src/models/hodgkinHuxley.ts`, `plasticity.ts`, `hopfield.ts`
-- Labs: `src/components/SpikeLab.tsx`, `SynapseLab.tsx`, `MemoryLab.tsx`; shell/quiz/report: `src/App.tsx`
+- Pure model modules: `src/models/hodgkinHuxley.ts`, `plasticity.ts`, `hopfield.ts`, `replay.ts`
+- Labs: `src/components/SpikeLab.tsx`, `SynapseLab.tsx`, `MemoryLab.tsx`, `ReplayLab.tsx`; shell/quiz/report: `src/App.tsx`
 
 ## References
 
 See the References section inside the app (Hodgkin & Huxley 1952; Hebb 1949; Bliss & Lømo 1973;
 Malenka & Bear 2004; Lüscher & Malenka 2012; Artola et al. 1990; Shouval et al. 2002; Hopfield 1982;
-Kandel et al., *Principles of Neural Science*). Verify citations against your library before submitting.
+McClelland et al. 1995; French 1999; Rasch & Born 2013; Kandel et al., *Principles of Neural Science*).
+Verify citations against your library before submitting.
