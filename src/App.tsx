@@ -3,14 +3,16 @@ import SpikeLab from './components/SpikeLab';
 import SynapseLab from './components/SynapseLab';
 import MemoryLab from './components/MemoryLab';
 import ReplayLab from './components/ReplayLab';
+import TimingLab from './components/TimingLab';
 
-type TabId = 'spike' | 'synapse' | 'memory' | 'replay';
+type TabId = 'spike' | 'synapse' | 'memory' | 'replay' | 'stdp';
 
 const LABS: { id: TabId; title: string; sub: string; mission: string }[] = [
   { id: 'spike', title: '1 · Spike Lab', sub: 'Hodgkin–Huxley neuron', mission: 'fire' },
   { id: 'synapse', title: '2 · Synapse Lab', sub: 'Plasticity: LTP → LTD', mission: 'strengthen' },
   { id: 'memory', title: '3 · Memory Net Lab', sub: 'Hopfield associative memory', mission: 'remember' },
   { id: 'replay', title: '4 · Forgetting & Replay', sub: 'Does replay rescue old memories?', mission: 'protect' },
+  { id: 'stdp', title: '5 · Timing Lab', sub: 'STDP: order decides learning', mission: 'timing' },
 ];
 
 interface MissionDef {
@@ -44,6 +46,12 @@ const MISSIONS: MissionDef[] = [
     title: 'Protect',
     body: 'Sweep replay effort in the capstone experiment and find the sweet spot where old memories survive without blocking the newest one.',
     tab: 'replay',
+  },
+  {
+    id: 'timing',
+    title: 'Time it',
+    body: 'Use causal pre→post timing to potentiate and anti-causal timing to depress the same synapse — order alone flips the outcome.',
+    tab: 'stdp',
   },
   {
     id: 'reflect',
@@ -113,6 +121,18 @@ const QUIZ: { q: string; options: string[]; answer: number; explain: string }[] 
     explain:
       'Every asynchronous update lowers energy, so the network always settles somewhere. Past capacity, interfering memories create minima that correspond to no stored pattern — spurious attractors.',
   },
+  {
+    q: 'In STDP, the same two neurons spike the same number of times in two protocols — one strengthens, one weakens. What differs?',
+    options: [
+      'The spike count',
+      'Only the millisecond ordering: pre→post potentiates, post→pre depresses',
+      'The colours of the traces',
+      'The number of pairings',
+    ],
+    answer: 1,
+    explain:
+      'STDP reads causality within a ±20 ms window. Pre-before-post says “you helped cause that spike” and strengthens; the reverse order weakens. Identical firing rates, opposite learning — timing itself carries the information.',
+  },
 ];
 
 const REFERENCES: { cite: string; note: string }[] = [
@@ -128,6 +148,10 @@ const REFERENCES: { cite: string; note: string }[] = [
   { cite: 'McClelland, J. L., McNaughton, B. L. & O’Reilly, R. C. (1995). Why there are complementary learning systems in the hippocampus and neocortex.', note: 'Psychological Review 102(3) — fast episodic learner + slow cortical learner; the theory Lab 4’s trade-off motivates.' },
   { cite: 'French, R. M. (1999). Catastrophic forgetting in connectionist networks.', note: 'Trends in Cognitive Sciences 3(4) — sequential learning overwriting earlier knowledge, reproduced in Lab 4.' },
   { cite: 'Rasch, B. & Born, J. (2013). About sleep’s role in memory.', note: 'Physiological Reviews 93(2) — sleep replay and consolidation evidence behind Lab 4’s biological framing.' },
+  { cite: 'Markram, H., Lübke, J., Frotscher, M. & Sakmann, B. (1997). Regulation of synaptic efficacy by coincidence of postsynaptic action potentials and EPSPs.', note: 'Science 275 — timing-dependent plasticity in cortical slices; window form behind Lab 5.' },
+  { cite: 'Bi, G.-q. & Poo, M.-m. (1998). Synaptic modifications in cultured hippocampal neurons: dependence on spike timing, synaptic strength, and postsynaptic cell type.', note: 'Journal of Neuroscience 18 — the exponential causal/anti-causal windows fitted in Lab 5.' },
+  { cite: 'Song, S., Miller, K. D. & Poo, M.-m. (2000). Competitive Hebbian learning through spike-timing-dependent synaptic plasticity.', note: 'Nature Neuroscience 3 — STDP as a competitive learning rule beyond single pairings.' },
+  { cite: 'Pfister, J.-P. & Gerstner, W. (2006). Triplet loss models for synaptic plasticity.', note: 'Journal of Neuroscience 26 — cited for Lab 5’s stated limitation: pair rules mispredict triplet protocols.' },
 ];
 
 const SUBMISSION_DESCRIPTION = `NeuroScope — From Spike to Memory
@@ -136,7 +160,7 @@ PROBLEM
 Neuroscience students meet the action potential, synaptic plasticity, and associative memory as three disconnected textbook chapters. The mechanisms linking them — ionic currents, calcium-dependent strengthening, and attractor dynamics — are usually only seen as static diagrams. NeuroScope unifies them into one interactive computational-neuroscience laboratory.
 
 WHAT IT IS
-An entirely client-side web app (React + TypeScript, no backend, no accounts, no personal data) with three core simulation labs, a Forgetting & Replay capstone experiment, and a guided mission arc:
+An entirely client-side web app (React + TypeScript, no backend, no accounts, no personal data) with three core simulation labs, two capstone experiments (Forgetting & Replay; STDP Timing), and a guided mission arc:
 
 1) SPIKE LAB — a Hodgkin–Huxley (1952) conductance model of the squid axon patch. Users vary injected-current amplitude and duration, test subthreshold vs suprathreshold responses, and inspect Na+ (m, h) and K+ (n) gate trajectories at the voltage peak.
 
@@ -146,7 +170,9 @@ An entirely client-side web app (React + TypeScript, no backend, no accounts, no
 
 4) FORGETTING & REPLAY (capstone experiment) — asks whether replaying older memories can protect them from being overwritten by newer learning in a bounded-weight network. Sweeping replay effort across seeds reveals a stability–plasticity trade-off with an interior sweet spot: no replay leaves old memories at ~69% while the newest is ~100%; moderate replay retains both at ~95%+; heavy replay pushes old retention to ~99% but drops the newest to ~79%. Results plot with mean ± SEM bands, auto-generate a research brief (question, method, results table, interpretation, limitations), and export CSV.
 
-All four labs feed one narrative mission sequence (Fire → Strengthen → Remember → Protect → Reflect) with an in-app concept check, model notes stating equations, assumptions and limitations, and an exportable lab report. Each lab also includes a computed experiment panel (strength–duration curve, protocol comparison table, Hopfield capacity sweep) and CSV export of raw traces for analysis in notebooks or spreadsheets.
+5) TIMING LAB (STDP) — spike-timing-dependent plasticity. The same pre/post spike counts strengthen or weaken a synapse purely by millisecond order: causal pre→post pairings (Δt>0) potentiate through an exponential window (τ≈20 ms, Bi & Poo 1998), anti-causal pairings depress, and alternating/jittered schedules cancel — demonstrating that timing itself carries learning information beyond firing rate (Lab 2).
+
+All five labs feed one narrative mission sequence (Fire → Strengthen → Remember → Protect → Time it → Reflect) with an in-app concept check, model notes stating equations, assumptions and limitations, and an exportable lab report. Each lab also includes a computed experiment panel (strength–duration curve, protocol comparison table, Hopfield capacity sweep) and CSV export of raw traces for analysis in notebooks or spreadsheets.
 
 SCIENTIFIC HONESTY
 Lab 1 is the published biophysical model. Labs 2–3 are established simplified models; the app labels their assumptions and failure modes in the UI rather than overstating fidelity. Nothing here is diagnostic or clinical, and no patient data is used.
@@ -222,7 +248,7 @@ function Quiz({ onComplete }: { onComplete: () => void }) {
       })}
       {answeredAll && (
         <p className="outcome outcome-info" aria-live="polite">
-          <strong>Mission 5 complete — Reflect. 🎉</strong>
+          <strong>Mission 6 complete — Reflect. 🎉</strong>
           <p>
             You answered all four concept checks. Revisit the labs and try to break each model on purpose: that is
             where real understanding lives.
@@ -236,7 +262,7 @@ function Quiz({ onComplete }: { onComplete: () => void }) {
 export default function App() {
   const [tab, setTab] = useState<TabId>('spike');
   const [missions, setMissions] = useState<Record<string, boolean>>(loadMissions);
-  const [summaries, setSummaries] = useState<Record<TabId, string>>({ spike: '', synapse: '', memory: '', replay: '' });
+  const [summaries, setSummaries] = useState<Record<TabId, string>>({ spike: '', synapse: '', memory: '', replay: '', stdp: '' });
   const [checklist, setChecklist] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
@@ -275,6 +301,7 @@ export default function App() {
       summaries.synapse || '- Synapse Lab: not run yet',
       summaries.memory || '- Memory Lab: not run yet',
       summaries.replay || '- Replay Lab: not run yet',
+      summaries.stdp || '- Timing Lab: not run yet',
       '',
       '## References',
       ...REFERENCES.map((r) => `- ${r.cite} ${r.note}`),
@@ -331,7 +358,7 @@ export default function App() {
             </button>
           </div>
           <div className="hero-stats">
-            <div className="hero-stat"><strong>4 labs</strong>one connected story</div>
+            <div className="hero-stat"><strong>5 labs</strong>one connected story</div>
             <div className="hero-stat"><strong>0 sign-ups</strong>no backend, no tracking</div>
             <div className="hero-stat"><strong>1952 → 1982</strong>classic models, live</div>
             <div className="hero-stat"><strong>100% client-side</strong>works offline after load</div>
@@ -390,6 +417,7 @@ export default function App() {
           {tab === 'synapse' && <SynapseLab onComplete={() => completeMission('strengthen')} onSummary={setSummary('synapse')} />}
           {tab === 'memory' && <MemoryLab onComplete={() => completeMission('remember')} onSummary={setSummary('memory')} />}
           {tab === 'replay' && <ReplayLab onComplete={() => completeMission('protect')} onSummary={setSummary('replay')} />}
+          {tab === 'stdp' && <TimingLab onComplete={() => completeMission('timing')} onSummary={setSummary('stdp')} />}
         </section>
 
         <section className="block" id="notes">
@@ -454,6 +482,21 @@ export default function App() {
                 hippocampal–cortical consolidation.
               </p>
             </div>
+            <div className="card">
+              <h3>Lab 5 · Spike-timing-dependent plasticity</h3>
+              <div className="eq">Δw = A+·e^(−Δt/τ+) (Δt&gt;0) · Δw = −A−·e^(Δt/τ−) (Δt&lt;0), τ± ≈ 20 ms</div>
+              <p>
+                Pair-based STDP in the Bi &amp; Poo (1998) / Markram et al. (1997) window form: causal pre→post
+                timing potentiates, anti-causal timing depresses, effects decay within ~±25 ms and accumulate
+                with soft saturation over repeated pairings. Identical spike counts with opposite orders give
+                opposite learning — the schedule table isolates timing as the causal variable.
+              </p>
+              <p className="fine-print">
+                Limits: fixed windows; real STDP shifts with firing rate, bursts and neuromodulators, and
+                triplet protocols deviate from pair-rule predictions (Pfister &amp; Gerstner, 2006) — stated in
+                the lab rather than hidden.
+              </p>
+            </div>
           </div>
 
           <div className="card" style={{ marginTop: 16 }}>
@@ -485,7 +528,7 @@ export default function App() {
 
         <section className="block" id="quiz">
           <h2 className="section-title">Concept check — Reflect</h2>
-          <p className="section-sub">Five questions that test the mechanisms, not vocabulary. Completing this finishes Mission 5.</p>
+          <p className="section-sub">Six questions that test the mechanisms, not vocabulary. Completing this finishes Mission 6.</p>
           <Quiz onComplete={() => completeMission('reflect')} />
         </section>
 
