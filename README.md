@@ -1,0 +1,69 @@
+# NeuroScope — From Spike to Memory
+
+An interactive computational-neuroscience laboratory built for **NeuroQuest 2026** (Global Innovation League).
+One connected story across three classic models, all running client-side in the browser — no backend, no accounts,
+no tracking, no personal data.
+
+## The three labs
+
+1. **Spike Lab** — Hodgkin–Huxley (1952) conductance model. Vary injected-current amplitude/duration; inspect
+   Na⁺ (m, h) and K⁺ (n) gates at the voltage peak; discover the strength–duration curve and refractory period.
+2. **Synapse Lab** — calcium-threshold plasticity teaching model. HFS (100 Hz) → LTP-like strengthening,
+   LFS (1 Hz) → LTD-like weakening. Induction (synaptic weight) is separated from expression (test-pulse
+   response × receptor availability), with a synapse diagram, weight and Ca²⁺ traces, and a threshold meter.
+3. **Memory Net Lab** — Hopfield (1982) associative memory. Store pixel patterns (presets or draw your own),
+   corrupt one with noise, and watch asynchronous updates descend the energy landscape — including spurious
+   attractors past capacity. Weight-matrix heatmap and per-sweep energy plot included.
+
+Each lab also carries a small computed **experiment panel** — a live strength–duration curve (Lab 1), an
+all-presets comparison table (Lab 2), and a capacity sweep of recall vs stored-patterns × noise (Lab 3) — plus
+**CSV export** of raw traces for notebooks/spreadsheets.
+
+A guided **mission arc** (Fire → Strengthen → Remember → Reflect) tracks progress in `localStorage`, ends with a
+4-question concept check, and can **export a markdown lab report** of the learner's latest readings.
+
+## Honest scope (also stated in the app)
+
+- Lab 1 is the published biophysical model (classic 6.3 °C squid-axon parameters).
+- Labs 2–3 are established *simplified* models. Assumptions and failure modes are documented in the app's
+  "Model notes & limitations" section. Nothing is diagnostic or clinical; no patient data is used.
+
+## Run locally
+
+```bash
+npm install
+npm run dev      # dev server
+npm run build    # production build to dist/
+npm run preview  # preview the production build
+```
+
+## Verify the models
+
+```bash
+npm run verify   # bundles scripts/verify-models.ts with esbuild and runs it in Node
+```
+
+Checks include: HH subthreshold/threshold/repetitive-firing behaviour at the exact preset values;
+HFS strengthens / LFS weakens / receptors scale expression only; Hopfield recall ≥90% from 25% noise for all
+preset patterns with monotonically non-increasing energy.
+
+## Deploy (pick one, ~2 minutes)
+
+- **Vercel:** import the repo, framework preset "Vite", deploy. No config needed.
+- **Netlify:** build command `npm run build`, publish directory `dist`.
+- **GitHub Pages:** run `npm run build`, publish `dist/` (set `base` in `vite.config.ts` if serving from a sub-path).
+
+Then follow the in-app **Submission kit**: copy-paste project description, pre-submission checklist,
+3 screenshots (HH undershoot, HFS vs LFS, mid-recall), and a 2–3 minute demo video.
+
+## Tech / structure
+
+- React + TypeScript + Vite, custom CSS (no UI framework), Canvas plots (`src/components/Plot.tsx`)
+- Pure model modules: `src/models/hodgkinHuxley.ts`, `plasticity.ts`, `hopfield.ts`
+- Labs: `src/components/SpikeLab.tsx`, `SynapseLab.tsx`, `MemoryLab.tsx`; shell/quiz/report: `src/App.tsx`
+
+## References
+
+See the References section inside the app (Hodgkin & Huxley 1952; Hebb 1949; Bliss & Lømo 1973;
+Malenka & Bear 2004; Lüscher & Malenka 2012; Artola et al. 1990; Shouval et al. 2002; Hopfield 1982;
+Kandel et al., *Principles of Neural Science*). Verify citations against your library before submitting.
