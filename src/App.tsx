@@ -342,27 +342,38 @@ export default function App() {
 
       <main className="wrap" id="top">
         <div className="hero">
-          <span className="eyebrow">Computational neuroscience · Interactive lab</span>
-          <h1>From Spike to Memory</h1>
-          <p className="lede">
-            Fire a neuron. Strengthen its synapse. Recover a memory from noise. NeuroScope links three classic
-            models — Hodgkin–Huxley, calcium-dependent plasticity, and Hopfield associative memory — into one
-            hands-on journey through how brains turn electrical spikes into learning.
-          </p>
-          <div className="hero-actions">
-            <button type="button" className="btn" onClick={() => goToLab('spike')}>
-              Start Mission 1 — Fire
-            </button>
-            <button type="button" className="btn btn-ghost" onClick={downloadReport}>
-              Export lab report (.md)
-            </button>
+          <div>
+            <span className="eyebrow">Computational neuroscience · Interactive lab</span>
+            <h1>From spike <em>to memory</em></h1>
+            <p className="lede">
+              Fire a neuron. Strengthen its synapse. Recover a memory from noise. NeuroScope links the classic
+              models — Hodgkin–Huxley, calcium-dependent plasticity, Hopfield networks — into one hands-on
+              journey through how brains turn electrical spikes into learning, and why new learning can erase
+              the old.
+            </p>
+            <div className="hero-actions">
+              <button type="button" className="btn" onClick={() => goToLab('spike')}>
+                Start Mission 1 — Fire
+              </button>
+              <button type="button" className="btn btn-ghost" onClick={downloadReport}>
+                Export lab report (.md)
+              </button>
+            </div>
+            <div className="hero-stats">
+              <div className="hero-stat"><strong>5 labs</strong>one connected story</div>
+              <div className="hero-stat"><strong>0 sign-ups</strong>no backend, no tracking</div>
+              <div className="hero-stat"><strong>1952 → 1998</strong>classic models, live</div>
+              <div className="hero-stat"><strong>100% client-side</strong>works offline after load</div>
+            </div>
           </div>
-          <div className="hero-stats">
-            <div className="hero-stat"><strong>5 labs</strong>one connected story</div>
-            <div className="hero-stat"><strong>0 sign-ups</strong>no backend, no tracking</div>
-            <div className="hero-stat"><strong>1952 → 1982</strong>classic models, live</div>
-            <div className="hero-stat"><strong>100% client-side</strong>works offline after load</div>
-          </div>
+          <aside className="hero-index" aria-label="Lab index">
+            <p className="hero-index-title">The apparatus — five scales</p>
+            <div className="hero-index-row"><span className="hero-index-num">01</span><span className="hero-index-name">Spike Lab</span><span className="hero-index-sub">one axon · Hodgkin–Huxley 1952</span></div>
+            <div className="hero-index-row"><span className="hero-index-num">02</span><span className="hero-index-name">Synapse Lab</span><span className="hero-index-sub">one junction · calcium rules</span></div>
+            <div className="hero-index-row"><span className="hero-index-num">03</span><span className="hero-index-name">Memory Net Lab</span><span className="hero-index-sub">64 neurons · Hopfield 1982</span></div>
+            <div className="hero-index-row"><span className="hero-index-num">04</span><span className="hero-index-name">Forgetting &amp; Replay</span><span className="hero-index-sub">stability vs plasticity</span></div>
+            <div className="hero-index-row"><span className="hero-index-num">05</span><span className="hero-index-name">Timing Lab</span><span className="hero-index-sub">±20 ms · STDP 1998</span></div>
+          </aside>
         </div>
 
         <section className="block" id="missions">
