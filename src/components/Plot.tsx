@@ -5,6 +5,9 @@ export interface Series {
   color: string;
   data: number[];
   dashed?: boolean;
+  /** Optional shaded band (e.g. mean ± SEM) drawn behind the line. */
+  upper?: number[];
+  lower?: number[];
 }
 
 interface PlotProps {
@@ -115,6 +118,21 @@ export default function Plot({ series, xLabel, yLabel, height = 240, yMin, yMax,
     // series
     for (const s of series) {
       const stride = Math.max(1, Math.floor(s.data.length / 1200));
+      if (s.upper && s.lower) {
+        ctx.fillStyle = s.color;
+        ctx.globalAlpha = 0.16;
+        ctx.beginPath();
+        for (let i = 0; i < s.data.length; i += stride) {
+          const x = X(i), y = Y(s.upper[i]);
+          if (i === 0) ctx.moveTo(x, y); else ctx.lineTo(x, y);
+        }
+        for (let i = s.data.length - 1; i >= 0; i -= stride) {
+          ctx.lineTo(X(i), Y(s.lower[i]));
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
       ctx.strokeStyle = s.color;
       ctx.lineWidth = 2.2;
       ctx.lineJoin = 'round';
