@@ -15,7 +15,7 @@ Everything needed to fill the NeuroQuest 2026 (Devpost) submission form.
 
 ## Elevator pitch (30 seconds)
 
-One interactive lab links the three classic levels of neuroscience: a Hodgkin–Huxley neuron spikes (Lab 1), its synapse strengthens or weakens by calcium rules (Lab 2), and a Hopfield network stores and recovers memories (Lab 3). The capstone (Lab 4) turns the apparatus into an experiment: in a bounded-weight network that learns sequentially, we sweep replay effort across paired seeds and measure the stability–plasticity trade-off — no replay leaves old memories at ~69% while the newest is ~100%; moderate replay retains both at ~95%+; heavy replay rescues the old (~99%) by sacrificing the new (~79%). Learners reproduce the result live, export the data, and download an auto-generated research brief.
+One interactive lab links the three classic levels of neuroscience: a Hodgkin–Huxley neuron spikes (Lab 1), its synapse strengthens or weakens by calcium rules (Lab 2), and a Hopfield network stores and recovers memories (Lab 3). The capstone (Lab 4) turns the apparatus into an experiment: in a bounded-weight network that learns sequentially, we sweep replay effort across paired seeds and measure the stability–plasticity trade-off — no replay leaves old memories at ~69% while the newest is ~100%; moderate replay retains both at ~95%+; heavy replay rescues the old (~99%) by sacrificing the new (~79%). Lab 5 (STDP timing) completes the arc: identical pre/post spike counts potentiate (causal ×60 → 1.31×) or depress (anti-causal → 0.70×) purely by millisecond order. Learners reproduce the result live, export the data, and download an auto-generated research brief.
 
 ## Demo video storyboard (2–3 minutes)
 
@@ -27,8 +27,9 @@ One interactive lab links the three classic levels of neuroscience: a Hodgkin–
 | 1:00 | Lab 2 Synapse | Click **HFS** (weight climbs), then **LFS** (weight falls). Note receptors ≠ learning. |
 | 1:25 | Lab 3 Memory | Corrupted cue recovers the letter; mention spurious attractors past capacity. |
 | 1:45 | **Lab 4 Replay (headline)** | Read the crossing curves: cyan old-memory retention climbs with replay, amber newest-memory retention falls. Drag “Replay effort to test” to the sweet spot (3 epochs, ~95%/98%) and complete Mission 4. |
-| 2:20 | Research brief | Click **Download research brief** — “the lab writes its own methods and results section.” |
-| 2:35 | Close | “One apparatus, four scales, one emergent trade-off — and every claim is a live, exportable simulation.” |
+| 2:20 | Lab 5 Timing | Click **Causal +10 ms**, then **Anti-causal −10 ms** — same spikes, opposite learning. Point at the window crossing zero. |
+| 2:35 | Research brief | Click **Download research brief** — “the lab writes its own methods and results section.” |
+| 2:50 | Close | “One apparatus, five scales, two emergent lessons — the replay trade-off and timing causality — and every claim is a live, exportable simulation.” |
 
 ## Screenshots (in `docs/screenshots/`)
 
@@ -36,6 +37,7 @@ One interactive lab links the three classic levels of neuroscience: a Hodgkin–
 - `01-spike-lab.png` — Spike Lab with live trace
 - `02-synapse-lab.png` — Synapse Lab (HFS default, 2.98× weight)
 - `03-replay-lab4.png` — capstone trade-off chart (headline image)
+- `05-timing-lab.png` — Timing Lab STDP window
 - `04-mobile.png` — mobile responsive check
 
 ## Judging-criteria map
@@ -54,7 +56,7 @@ Hodgkin & Huxley (1952); Hebb (1949); Bliss & Lømo (1973); Malenka & Bear (2004
 
 - [x] Deployed (GitHub Pages, auto-deploys on push to `main`)
 - [x] Live link verified in a fresh request (page + JS + CSS return 200)
-- [x] End-to-end mission/quiz click-through verified (5/5 missions)
+- [x] End-to-end mission/quiz click-through verified (6/6 missions)
 - [ ] Record demo video from the storyboard above
 - [ ] Paste title, description, references and screenshots into Devpost
 - [ ] Paste live link + repo link as Project Link / code link
