@@ -2,6 +2,7 @@ import { computeStrengthDuration, simulateHH, summariseHH } from '../src/models/
 import { simulatePlasticity } from '../src/models/plasticity';
 import { PRESET_PATTERNS, corrupt, recall, rowsToPattern, trainHopfield } from '../src/models/hopfield';
 import { DEFAULT_REPLAY_PARAMS, runReplayExperiment, sweetSpot } from '../src/models/replay';
+import { runSchedule, windowDelta } from '../src/models/stdp';
 
 let failures = 0;
 function check(name: string, ok: boolean, detail: string) {
@@ -68,6 +69,28 @@ check(
   'Sweet spot retains both old and new >= 90%',
   Math.min(sweet.oldMean, sweet.newMean) >= 0.9,
   `replay=${sweet.replayEpochs} old=${Math.round(sweet.oldMean * 100)}% new=${Math.round(sweet.newMean * 100)}%`,
+);
+
+// --- STDP timing window (Lab 5) ---
+check(
+  'STDP window decays with |dt| and flips sign at zero',
+  windowDelta(5) > windowDelta(15) && windowDelta(15) > 0 && windowDelta(-10) < 0,
+  `+5ms=${windowDelta(5).toFixed(2)}% +15ms=${windowDelta(15).toFixed(2)}% -10ms=${windowDelta(-10).toFixed(2)}%`,
+);
+check(
+  'Causal schedule (pre->post, 10 ms, x60) potentiates',
+  runSchedule('causal', 10, 60) > 1.25,
+  `w=${runSchedule('causal', 10, 60).toFixed(2)}`,
+);
+check(
+  'Anti-causal schedule (post->pre, 10 ms, x60) depresses',
+  runSchedule('anti', 10, 60) < 0.75,
+  `w=${runSchedule('anti', 10, 60).toFixed(2)}`,
+);
+check(
+  'Alternating and jittered schedules stay near baseline',
+  Math.abs(runSchedule('alternating', 10, 60) - 1) < 0.1 && Math.abs(runSchedule('jittered', 10, 60) - 1) < 0.1,
+  `alternating=${runSchedule('alternating', 10, 60).toFixed(2)} jittered=${runSchedule('jittered', 10, 60).toFixed(2)}`,
 );
 
 console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
