@@ -1,0 +1,48 @@
+import { computeStrengthDuration, simulateHH, summariseHH } from '../src/models/hodgkinHuxley';
+import { simulatePlasticity } from '../src/models/plasticity';
+import { PRESET_PATTERNS, corrupt, recall, rowsToPattern, trainHopfield } from '../src/models/hopfield';
+
+let failures = 0;
+function check(name: string, ok: boolean, detail: string) {
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}  ${detail}`);
+  if (!ok) failures++;
+}
+
+// --- Hodgkin-Huxley ---
+const sub = summariseHH(simulateHH({ amplitude: 1.5, durationMs: 10 }));
+check('HH subthreshold (1.5 uA, 10 ms) does not spike', sub.spikes === 0, `spikes=${sub.spikes} peak=${sub.peakV.toFixed(1)} mV`);
+const thr = summariseHH(simulateHH({ amplitude: 2.5, durationMs: 10 }));
+check('HH just above rheobase (2.5 uA, 10 ms) spikes', thr.spikes >= 1, `spikes=${thr.spikes} peak=${thr.peakV.toFixed(1)} mV`);
+const strong = summariseHH(simulateHH({ amplitude: 12, durationMs: 3 }));
+check('HH strong short pulse (12 uA, 3 ms) spikes once+', strong.spikes >= 1 && strong.peakV > 10, `spikes=${strong.spikes} peak=${strong.peakV.toFixed(1)} mV`);
+const sustained = summariseHH(simulateHH({ amplitude: 16, durationMs: 45 }));
+check('HH sustained drive (16 uA, 45 ms) fires repetitively', sustained.spikes >= 2, `spikes=${sustained.spikes} peak=${sustained.peakV.toFixed(1)} mV`);
+const dflt = summariseHH(simulateHH({ amplitude: 10, durationMs: 5 }));
+check('HH default (10 uA, 5 ms) spikes', dflt.spikes >= 1, `spikes=${dflt.spikes} peak=${dflt.peakV.toFixed(1)} mV min=${dflt.minV.toFixed(1)} mV`);
+const sd = computeStrengthDuration();
+const sdAt = (d: number) => sd.find((p) => p.durationMs === d)?.thresholdAmplitude ?? -1;
+check('Strength-duration: 0.5 ms threshold exceeds 10 ms threshold', sdAt(0.5) > sdAt(10), `0.5ms=${sdAt(0.5)} uA vs 10ms=${sdAt(10)} uA`);
+check('Rheobase (50 ms threshold) near 2-3.5 uA/cm2', sdAt(50) >= 2 && sdAt(50) <= 3.5, `50ms=${sdAt(50)} uA`);
+
+// --- Plasticity ---
+const hfs = simulatePlasticity({ frequencyHz: 100, pulses: 100, receptorAvailability: 1, stimStrength: 1 });
+check('HFS 100 Hz x100 strengthens', hfs.finalWeight > 1.5, `w=${hfs.finalWeight.toFixed(2)} outcome=${hfs.outcome}`);
+const lfs = simulatePlasticity({ frequencyHz: 1, pulses: 900, receptorAvailability: 1, stimStrength: 1 });
+check('LFS 1 Hz x900 weakens', lfs.finalWeight < 0.8, `w=${lfs.finalWeight.toFixed(2)} outcome=${lfs.outcome}`);
+const lowRec = simulatePlasticity({ frequencyHz: 100, pulses: 100, receptorAvailability: 0.4, stimStrength: 1 });
+check('Receptor availability scales expression only, not weight', Math.abs(lowRec.finalWeight - hfs.finalWeight) < 1e-9 && lowRec.testResponse < hfs.testResponse, `w same=${lowRec.finalWeight.toFixed(2)}, test ${lowRec.testResponse.toFixed(2)} vs ${hfs.testResponse.toFixed(2)}`);
+
+// --- Hopfield ---
+const presets = Object.entries(PRESET_PATTERNS).map(([id, p]) => ({ id, pat: rowsToPattern(p.rows) }));
+const W = trainHopfield(presets.map((p) => p.pat));
+for (const { id, pat } of presets) {
+  const cue = corrupt(pat, 0.25, 1234);
+  const r = recall(W, cue, pat, 99);
+  let mono = true;
+  for (let i = 1; i < r.energies.length; i++) if (r.energies[i] > r.energies[i - 1] + 1e-9) mono = false;
+  check(`Hopfield recall '${id}' from 25% noise`, r.accuracy >= 0.9, `acc=${(r.accuracy * 100).toFixed(0)}% sweeps=${r.sweeps} converged=${r.converged}`);
+  check(`Hopfield energy non-increasing for '${id}'`, mono, `E ${r.energies[0].toFixed(2)} -> ${r.energies[r.energies.length - 1].toFixed(2)}`);
+}
+
+console.log(failures === 0 ? '\nALL CHECKS PASSED' : `\n${failures} CHECK(S) FAILED`);
+process.exit(failures === 0 ? 0 : 1);
