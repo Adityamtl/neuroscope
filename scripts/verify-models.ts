@@ -1,7 +1,7 @@
 import { computeStrengthDuration, simulateHH, summariseHH } from '../src/models/hodgkinHuxley';
 import { simulatePlasticity } from '../src/models/plasticity';
 import { PRESET_PATTERNS, corrupt, recall, rowsToPattern, trainHopfield } from '../src/models/hopfield';
-import { DEFAULT_REPLAY_PARAMS, runReplayExperiment, sweetSpot } from '../src/models/replay';
+import { DEFAULT_REPLAY_PARAMS, runOnce, runReplayExperiment, runScheduleComparison, sweetSpot } from '../src/models/replay';
 import { runSchedule, windowDelta } from '../src/models/stdp';
 
 let failures = 0;
@@ -70,6 +70,57 @@ check(
   Math.min(sweet.oldMean, sweet.newMean) >= 0.9,
   `replay=${sweet.replayEpochs} old=${Math.round(sweet.oldMean * 100)}% new=${Math.round(sweet.newMean * 100)}%`,
 );
+
+// --- Replay schedules: blocked vs interleaved (Lab 4 extension) ---
+// Both schedules must apply the identical number of synaptic updates; only
+// delivery order differs. Measured effect at defaults is small (<=0.8 pts on
+// old retention through the sweet spot, identical sweet spot) — the checks
+// pin that honest result rather than an assumed interleaving benefit.
+const parityOk = [0, 2, 6].every((R) =>
+  [7919, 15838].every(
+    (seed) =>
+      runOnce(seed, R, DEFAULT_REPLAY_PARAMS, 'blocked').updates ===
+      runOnce(seed, R, DEFAULT_REPLAY_PARAMS, 'interleaved').updates,
+  ),
+);
+const parityAlt =
+  runOnce(42, 3, { patternCount: 4, weightBound: 0.2, epochsNew: 6, noise: 0.2 }, 'blocked').updates ===
+  runOnce(42, 3, { patternCount: 4, weightBound: 0.2, epochsNew: 6, noise: 0.2 }, 'interleaved').updates;
+check(
+  'Blocked vs interleaved: identical update budgets',
+  parityOk && parityAlt,
+  `R=6 updates=${runOnce(7919, 6, DEFAULT_REPLAY_PARAMS, 'blocked').updates} both schedules (default + alt params)`,
+);
+const schedCmp = runScheduleComparison(DEFAULT_REPLAY_PARAMS);
+const sww = (e: number) => ({
+  b: schedCmp.blocked.find((p) => p.replayEpochs === e)!,
+  i: schedCmp.interleaved.find((p) => p.replayEpochs === e)!,
+});
+const maxAbsDeltaOld = Math.max(...[0, 1, 2, 3, 4, 6].map((e) => Math.abs(sww(e).i.oldMean - sww(e).b.oldMean)));
+check(
+  'Interleaving effect is small at defaults (honest near-null result)',
+  maxAbsDeltaOld <= 0.02 &&
+    sweetSpot(schedCmp.blocked).replayEpochs === sweetSpot(schedCmp.interleaved).replayEpochs &&
+    Math.abs(sww(0).i.oldMean - sww(0).b.oldMean) < 1e-9,
+  `max|dOld|=${(maxAbsDeltaOld * 100).toFixed(1)}pts sweet R=${sweetSpot(schedCmp.blocked).replayEpochs} both, dNew@R6=${(((sww(6).i.newMean - sww(6).b.newMean) * 100).toFixed(1))}pts`,
+);
+
+// --- Replay robustness across weight bounds (Lab 4 extension) ---
+// The trade-off shape (forgetting at R=0, interior sweet spot, rescue by
+// replay) must persist when the saturation bound changes; only magnitudes move.
+for (const wb of [0.08, 0.12, 0.2]) {
+  const pts = runReplayExperiment({ ...DEFAULT_REPLAY_PARAMS, weightBound: wb }, Array.from({ length: 8 }, (_, i) => (i + 1) * 7919));
+  const sw = sweetSpot(pts);
+  const r0 = pts.find((p) => p.replayEpochs === 0)!;
+  const r6 = pts.find((p) => p.replayEpochs === 6)!;
+  check(
+    `Trade-off persists at weight bound ±${wb}`,
+    sw.oldMean > r0.oldMean + 0.1 &&
+      Math.min(sw.oldMean, sw.newMean) > Math.min(r0.oldMean, r0.newMean) + 0.1 &&
+      r6.oldMean > r0.oldMean,
+    `R0 old=${Math.round(r0.oldMean * 100)}% sweet R=${sw.replayEpochs} old=${Math.round(sw.oldMean * 100)}% new=${Math.round(sw.newMean * 100)}% R6 old=${Math.round(r6.oldMean * 100)}%`,
+  );
+}
 
 // --- STDP timing window (Lab 5) ---
 check(
