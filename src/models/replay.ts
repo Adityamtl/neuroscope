@@ -30,6 +30,21 @@ export const DEFAULT_REPLAY_PARAMS: ReplayParams = {
 /** Replay effort levels swept by the experiment: extra passes over all older patterns after each new one. */
 export const REPLAY_EFFORTS = [0, 1, 2, 3, 4, 6] as const;
 
+/**
+ * Order in which replay updates are delivered. Both schedules use the exact
+ * same number of synaptic updates — only their ordering differs, so any
+ * retention difference is caused by order alone (cf. STDP in Lab 5).
+ * - blocked: learn the new pattern fully, then replay all older patterns.
+ * - interleaved: spread the replay updates evenly between passes of the new
+ *   pattern, so old and new are rehearsed alternately during learning.
+ */
+export type ReplaySchedule = 'blocked' | 'interleaved';
+
+export const REPLAY_SCHEDULES: { id: ReplaySchedule; label: string; detail: string }[] = [
+  { id: 'blocked', label: 'Blocked replay', detail: 'new pattern first, then replay old ones' },
+  { id: 'interleaved', label: 'Interleaved replay', detail: 'old-pattern updates spread between new-pattern passes' },
+];
+
 export interface ReplayPoint {
   replayEpochs: number;
   oldMean: number; // mean recall accuracy of all but the newest pattern (0..1)
@@ -56,21 +71,47 @@ function randomPatterns(rng: () => number, count: number): Pattern[] {
   );
 }
 
-interface OnceResult {
+export interface OnceResult {
   oldAccuracies: number[];
   newestAccuracy: number;
+  /** Number of pattern-learning updates applied (identical across schedules). */
+  updates: number;
 }
 
-function runOnce(seed: number, replayEpochs: number, params: ReplayParams): OnceResult {
+export function runOnce(seed: number, replayEpochs: number, params: ReplayParams, schedule: ReplaySchedule = 'blocked'): OnceResult {
   const rng = mulberry32(seed);
   const patterns = randomPatterns(rng, params.patternCount);
   const W: number[][] = Array.from({ length: N }, () => new Array<number>(N).fill(0));
+  let updates = 0;
 
   for (let p = 0; p < params.patternCount; p++) {
-    for (let e = 0; e < params.epochsNew; e++) learnPattern(W, patterns[p], params.weightBound);
-    if (p > 0) {
-      for (let e = 0; e < replayEpochs; e++) {
-        for (let q = 0; q < p; q++) learnPattern(W, patterns[q], params.weightBound);
+    if (schedule === 'blocked' || p === 0) {
+      for (let e = 0; e < params.epochsNew; e++) {
+        learnPattern(W, patterns[p], params.weightBound);
+        updates++;
+      }
+      if (p > 0) {
+        for (let e = 0; e < replayEpochs; e++) {
+          for (let q = 0; q < p; q++) {
+            learnPattern(W, patterns[q], params.weightBound);
+            updates++;
+          }
+        }
+      }
+    } else {
+      // Interleaved: same total replay updates (replayEpochs × p older-pattern
+      // updates), distributed as evenly as possible between new-pattern passes.
+      const totalReplayUnits = replayEpochs * p;
+      let replayDone = 0;
+      for (let e = 0; e < params.epochsNew; e++) {
+        learnPattern(W, patterns[p], params.weightBound);
+        updates++;
+        const target = Math.floor(((e + 1) * totalReplayUnits) / params.epochsNew);
+        while (replayDone < target) {
+          learnPattern(W, patterns[replayDone % p], params.weightBound);
+          updates++;
+          replayDone++;
+        }
       }
     }
   }
@@ -83,6 +124,7 @@ function runOnce(seed: number, replayEpochs: number, params: ReplayParams): Once
   return {
     oldAccuracies: accs.slice(0, -1),
     newestAccuracy: accs[accs.length - 1],
+    updates,
   };
 }
 
@@ -104,12 +146,14 @@ function sem(values: number[]): number {
 export function runReplayExperiment(
   params: ReplayParams,
   seeds: number[] = Array.from({ length: 12 }, (_, i) => (i + 1) * 7919),
+  schedule: ReplaySchedule = 'blocked',
+  efforts: readonly number[] = REPLAY_EFFORTS,
 ): ReplayPoint[] {
-  return REPLAY_EFFORTS.map((replayEpochs) => {
+  return efforts.map((replayEpochs) => {
     const oldAll: number[] = [];
     const newAll: number[] = [];
     for (const seed of seeds) {
-      const r = runOnce(seed, replayEpochs, params);
+      const r = runOnce(seed, replayEpochs, params, schedule);
       oldAll.push(...r.oldAccuracies);
       newAll.push(r.newestAccuracy);
     }
@@ -121,6 +165,17 @@ export function runReplayExperiment(
       newSem: sem(newAll),
     };
   });
+}
+
+/** Run the full sweep under both schedules (paired seeds, matched update budget). */
+export function runScheduleComparison(
+  params: ReplayParams,
+  seeds: number[] = Array.from({ length: 12 }, (_, i) => (i + 1) * 7919),
+): Record<ReplaySchedule, ReplayPoint[]> {
+  return {
+    blocked: runReplayExperiment(params, seeds, 'blocked'),
+    interleaved: runReplayExperiment(params, seeds, 'interleaved'),
+  };
 }
 
 /** The effort that maximises the worse of (old, new) retention — the trade-off sweet spot. */
