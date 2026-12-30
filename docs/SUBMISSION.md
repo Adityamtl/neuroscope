@@ -45,7 +45,7 @@ One interactive lab links the three classic levels of neuroscience: a Hodgkin–
 - **Scientific accuracy (30%)** — published HH model; documented equations, assumptions and limitations in Model Notes; 31 automated model checks (`npm run verify`), CI on every push, and a committed browser E2E (`npm run test:e2e`).
 - **Innovation & creativity (25%)** — cross-scale mission arc (spike → synapse → network → forgetting/replay) plus an original capstone experiment with an emergent trade-off result.
 - **Potential impact (20%)** — free, no-login, runs on any browser/Chromebook; for high-school and intro-undergraduate neuroscience teaching; CSV export for coursework.
-- **Research & execution (15%)** — paired-seed sweeps, mean ± SEM bands, capacity experiment, auto-generated brief; zero-backend, works offline after load.
+- **Research & execution (15%)** — paired-seed sweeps, mean ± SEM bands, capacity experiment, matched-budget blocked-vs-interleaved schedule comparison (honest near-null at defaults), weight-bound robustness panel, auto-generated brief; zero-backend, works offline after load; CI + model checks + browser E2E in repo.
 - **Presentation & documentation (10%)** — guided missions, concept check, educator guide + student worksheet, this document, public repo with incremental commit history.
 
 ## References to paste
