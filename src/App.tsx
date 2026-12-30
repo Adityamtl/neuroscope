@@ -224,6 +224,7 @@ export default function App() {
   const [tab, setTab] = useState<TabId>('spike');
   const [missions, setMissions] = useState<Record<string, boolean>>(loadMissions);
   const [summaries, setSummaries] = useState<Record<TabId, string>>({ spike: '', synapse: '', memory: '', replay: '', stdp: '' });
+  const [resetEpoch, setResetEpoch] = useState(0);
 
   useEffect(() => {
     try {
@@ -359,6 +360,20 @@ export default function App() {
           </div>
           <div className="progress-track" role="progressbar" aria-valuenow={doneCount} aria-valuemin={0} aria-valuemax={MISSIONS.length} aria-label="Mission progress">
             <div className="progress-fill" style={{ width: `${(doneCount / MISSIONS.length) * 100}%` }} />
+          </div>
+          <div className="btn-row" style={{ marginTop: 12, alignItems: 'center' }}>
+            <button
+              type="button"
+              className="btn btn-ghost"
+              onClick={() => {
+                setMissions({});
+                setResetEpoch((n) => n + 1);
+                try { localStorage.removeItem('neuroscope-missions'); } catch { /* storage unavailable */ }
+              }}
+            >
+              Reset mission progress
+            </button>
+            <span className="fine-print">Shared Chromebook? Reset clears saved missions and the concept check for the next learner.</span>
           </div>
         </section>
 
@@ -499,7 +514,7 @@ export default function App() {
         <section className="block" id="quiz">
           <h2 className="section-title">Concept check — Reflect</h2>
           <p className="section-sub">Six questions that test the mechanisms, not vocabulary. Completing this finishes Mission 6.</p>
-          <Quiz onComplete={() => completeMission('reflect')} />
+          <Quiz key={resetEpoch} onComplete={() => completeMission('reflect')} />
         </section>
 
         <section className="block" id="references">
@@ -519,6 +534,11 @@ export default function App() {
         NeuroScope is an educational simulation built for NeuroQuest 2026. Simplified models only — not a medical
         device, and nothing here diagnoses, predicts, or treats any condition. No accounts, no tracking, no data
         leaves your browser.
+        <br />
+        For teachers:{' '}
+        <a href="https://github.com/Adityamtl/neuroscope/blob/main/docs/EDUCATOR_GUIDE.md">Educator guide</a>
+        {' · '}
+        <a href="https://github.com/Adityamtl/neuroscope/blob/main/docs/STUDENT_WORKSHEET.md">Student worksheet</a>
       </footer>
     </>
   );

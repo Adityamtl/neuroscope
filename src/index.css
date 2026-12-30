@@ -346,3 +346,13 @@ footer {
   color: var(--muted); font-size: 0.87rem; line-height: 1.65;
 }
 .screenshot-note { font-size: 0.85rem; color: var(--muted); }
+
+/* ---------- print (worksheets / lab-report handouts) ---------- */
+@media print {
+  body { background: #fff; background-image: none; }
+  .nav, .hero-actions, .hero-index, .tabs, footer { display: none !important; }
+  button { display: none !important; }
+  .card, .quiz-q { box-shadow: none; break-inside: avoid; }
+  section.block { margin-top: 24px; }
+  .wrap { max-width: none; }
+}
