@@ -497,7 +497,7 @@ export default function App() {
                   <td>Educational simulations with stated assumptions</td>
                 </tr>
                 <tr>
-                  <td>AI chatbot “brain twin”</td>
+                  <td>Chatbot "brain twin" black box</td>
                   <td>Unfalsifiable pop-neuroscience; hides mechanism</td>
                   <td>Published, inspectable equations (Notes above)</td>
                 </tr>
