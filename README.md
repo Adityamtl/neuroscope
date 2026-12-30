@@ -1,36 +1,42 @@
 # NeuroScope — From Spike to Memory
 
+[![CI](https://github.com/Adityamtl/neuroscope/actions/workflows/ci.yml/badge.svg)](https://github.com/Adityamtl/neuroscope/actions/workflows/ci.yml)
+[![Live demo](https://img.shields.io/badge/live_demo-adityamtl.github.io%2Fneuroscope%2F-0e7a67)](https://adityamtl.github.io/neuroscope/)
+
+**▶ Live: https://adityamtl.github.io/neuroscope/**
+
 An interactive computational-neuroscience laboratory built for **NeuroQuest 2026** (Global Innovation League).
-One connected story across classic models at every scale, all running client-side in the browser — no backend, no accounts,
-no tracking, no personal data.
+One connected story across classic models at every scale, running entirely in the browser — no backend, no
+accounts, no tracking, no personal data. A guided mission arc (Fire → Strengthen → Remember → Protect →
+Time it → Reflect) carries learners from a single spiking axon to an original forgetting/replay experiment.
 
-## The labs
+![NeuroScope hero](docs/screenshots/00-hero.png)
 
-1. **Spike Lab** — Hodgkin–Huxley (1952) conductance model. Vary injected-current amplitude/duration; inspect
-   Na⁺ (m, h) and K⁺ (n) gates at the voltage peak; discover the strength–duration curve and refractory period.
-2. **Synapse Lab** — calcium-threshold plasticity teaching model. HFS (100 Hz) → LTP-like strengthening,
-   LFS (1 Hz) → LTD-like weakening. Induction (synaptic weight) is separated from expression (test-pulse
-   response × receptor availability), with a synapse diagram, weight and Ca²⁺ traces, and a threshold meter.
-3. **Memory Net Lab** — Hopfield (1982) associative memory. Store pixel patterns (presets or draw your own),
-   corrupt one with noise, and watch asynchronous updates descend the energy landscape — including spurious
-   attractors past capacity. Weight-matrix heatmap and per-sweep energy plot included.
-4. **Forgetting & Replay (capstone experiment)** — asks whether replaying older memories protects them from
-   being overwritten by newer learning in a bounded-weight network. Sweeping replay effort across paired seeds
-   traces a stability–plasticity trade-off (no replay: old ≈69%, new ≈100%; sweet spot R=3: both ≈95%+;
-   heavy replay: old ≈99%, new ≈79%), with mean ± SEM bands, a results table, CSV export, and an
-   auto-generated research brief (question, method, results, interpretation, limitations).
-5. **Timing Lab (STDP)** — spike-timing-dependent plasticity. Identical pre/post spike counts potentiate or
-   depress purely by millisecond order (causal pre→post ×60 at +10 ms → 1.31×; anti-causal → 0.70×;
-   alternating/jittered → ≈1.0×), with the exponential Bi & Poo window plotted live and a protocol-schedule
-   comparison table. Timing itself is the learning signal Lab 2's rate model cannot express.
+## The five labs
 
-Each lab also carries a small computed **experiment panel** — a live strength–duration curve (Lab 1), an
-all-presets comparison table (Lab 2), a capacity sweep of recall vs stored-patterns × noise (Lab 3), and a
-protocol-schedule comparison (Lab 5) — plus **CSV export** of raw traces for notebooks/spreadsheets.
+| # | Lab | Scale | Core question | You try |
+|---|---|---|---|---|
+| 1 | **Spike Lab** | One axon patch | How does a spike start? | Hodgkin–Huxley (1952): vary current amplitude/duration, watch Na⁺ (m, h) and K⁺ (n) gates at the peak, derive the strength–duration curve. |
+| 2 | **Synapse Lab** | One junction | How do synapses learn from activity rates? | HFS (100 Hz) → LTP-like strengthening; LFS (1 Hz) → LTD-like weakening; induction (weight) separated from expression (test response × receptor availability). |
+| 3 | **Memory Net Lab** | 64-neuron network | How does a network remember? | Hopfield (1982): store patterns (presets or draw your own), corrupt with noise, watch energy descent — and spurious attractors past capacity. |
+| 4 | **Forgetting & Replay** (capstone) | Sequential learning | Why do new memories erase old ones? | Bounded-weight network learns patterns one after another. Sweep replay effort across paired seeds: no replay leaves old memories at ≈69% (newest ≈100%); sweet spot R=3 keeps both ≈95%+; heavy replay rescues old (≈99%) but sacrifices the newest (≈79%). |
+| 5 | **Timing Lab** | Two neurons, ±20 ms | What if learning depends on order? | STDP (Bi & Poo, 1998): identical spike counts potentiate (causal ×60 → 1.31×) or depress (anti-causal → 0.70×) purely by millisecond order; alternating/jittered schedules cancel. |
 
-A guided **mission arc** (Fire → Strengthen → Remember → Protect → Time it → Reflect) tracks progress in
-`localStorage`, ends with a 6-question concept check, and can **export a markdown lab report** of the learner's
-latest readings.
+### Lab 4 extensions (measured, reported honestly)
+
+- **Blocked vs interleaved replay.** Both schedules spend the *identical* number of synaptic updates (verified
+  programmatically); only delivery order differs — blocked (new pattern first, then replay) vs interleaved
+  (replay spread between new-pattern passes). At default parameters interleaving changes old-memory retention by
+  **at most 0.8 pts** and leaves the sweet spot at R=3 in both schedules — a near-null result: at this scale,
+  *total replay amount* matters, its ordering within an episode barely does. The lab reports whatever the
+  current parameters produce, not a canned conclusion.
+- **Weight-bound robustness.** The trade-off shape (forgetting at R=0, replay rescue, interior sweet spot)
+  persists across saturation bounds ±0.08 / ±0.12 / ±0.20; only magnitudes move (R=0 old retention: 57% / 69% /
+  84%). Pinned by automated checks.
+- A **research brief** (question, method, results tables, interpretation, limitations) regenerates from the
+  learner's current parameters, and every sweep exports as CSV.
+
+![Replay capstone](docs/screenshots/03-replay-lab4.png)
 
 ## Honest scope (also stated in the app)
 
@@ -40,41 +46,50 @@ latest readings.
   are documented in the app's "Model notes & limitations" section. Nothing is diagnostic or clinical; no
   patient data is used.
 
+## For classrooms
+
+- **Educator guide** (`docs/EDUCATOR_GUIDE.md`) — learning objectives per lab, a 60-minute lesson plan,
+  discussion prompts (including how to teach the interleaving near-null result), and assessment mapping.
+- **Student worksheet** (`docs/STUDENT_WORKSHEET.md`) — printable predict–observe–explain tasks for each lab.
+- Mission progress resets in one click (shared Chromebooks), the concept check is keyboard-operable, and the
+  lab report exports as markdown.
+
 ## Run locally
 
 ```bash
 npm install
 npm run dev      # dev server
 npm run build    # production build to dist/
-npm run preview  # preview the production build
+npm run preview -- --host 127.0.0.1 --port 4173
 ```
 
 ## Verify the models
 
 ```bash
-npm run verify   # bundles scripts/verify-models.ts with esbuild and runs it in Node
+npm run verify   # 31 automated checks on the pure model modules (Node, via esbuild)
+npm run test:e2e # headless-Chrome click-through of all 6 missions (needs preview running, or set BASE_URL)
+BASE_URL=https://adityamtl.github.io/neuroscope/ npm run test:e2e   # same E2E against the live site
 ```
 
-Checks include: HH subthreshold/threshold/repetitive-firing behaviour at the exact preset values and the
+Checks include: HH subthreshold/threshold/repetitive firing at the exact preset values and the
 strength–duration curve; HFS strengthens / LFS weakens / receptors scale expression only; Hopfield recall ≥90%
-from 25% noise for all preset patterns with monotonically non-increasing energy; and the Lab 4 replay trade-off
-(replay rescues old memories, moderate replay keeps the newest intact, heavy replay trades it off); and the
-Lab 5 STDP window/schedules (causal potentiates, anti-causal depresses, alternating/jittered cancel).
+from 25% noise for all preset patterns with monotonically non-increasing energy; the Lab 4 replay trade-off,
+blocked-vs-interleaved update-budget parity and its measured near-null effect, and weight-bound robustness; and
+the Lab 5 STDP window/schedules. CI runs `verify` + `build` on every push.
 
-## Deploy (pick one, ~2 minutes)
+## Deploy
 
-- **Vercel:** import the repo, framework preset "Vite", deploy. No config needed.
-- **Netlify:** build command `npm run build`, publish directory `dist`.
-- **GitHub Pages:** run `npm run build`, publish `dist/` (set `base` in `vite.config.ts` if serving from a sub-path).
-
-Then follow the in-app **Submission kit**: copy-paste project description, pre-submission checklist,
-3 screenshots (HH undershoot, HFS vs LFS, mid-recall), and a 2–3 minute demo video.
+GitHub Pages via GitHub Actions (`.github/workflows/deploy.yml`) — every push to `main` redeploys
+https://adityamtl.github.io/neuroscope/. `vite.config.ts` uses `base: './'`, so the same build also works at a
+domain root (Vercel/Netlify defaults need no config). **Keep the repo public**: GitHub Pages on free accounts
+requires a public repository.
 
 ## Tech / structure
 
-- React + TypeScript + Vite, custom CSS (no UI framework), Canvas plots (`src/components/Plot.tsx`)
+- React + TypeScript + Vite, custom CSS design system (no UI framework), Canvas plots (`src/components/Plot.tsx`)
 - Pure model modules: `src/models/hodgkinHuxley.ts`, `plasticity.ts`, `hopfield.ts`, `replay.ts`, `stdp.ts`
 - Labs: `src/components/SpikeLab.tsx`, `SynapseLab.tsx`, `MemoryLab.tsx`, `ReplayLab.tsx`, `TimingLab.tsx`; shell/quiz/report: `src/App.tsx`
+- Tests: `scripts/verify-models.ts` (model checks), `scripts/e2e-missions.mjs` (browser click-through)
 
 ## References
 
