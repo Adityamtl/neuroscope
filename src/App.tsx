@@ -154,45 +154,6 @@ const REFERENCES: { cite: string; note: string }[] = [
   { cite: 'Pfister, J.-P. & Gerstner, W. (2006). Triplet loss models for synaptic plasticity.', note: 'Journal of Neuroscience 26 — cited for Lab 5’s stated limitation: pair rules mispredict triplet protocols.' },
 ];
 
-const SUBMISSION_DESCRIPTION = `NeuroScope — From Spike to Memory
-
-PROBLEM
-Neuroscience students meet the action potential, synaptic plasticity, and associative memory as three disconnected textbook chapters. The mechanisms linking them — ionic currents, calcium-dependent strengthening, and attractor dynamics — are usually only seen as static diagrams. NeuroScope unifies them into one interactive computational-neuroscience laboratory.
-
-WHAT IT IS
-An entirely client-side web app (React + TypeScript, no backend, no accounts, no personal data) with three core simulation labs, two capstone experiments (Forgetting & Replay; STDP Timing), and a guided mission arc:
-
-1) SPIKE LAB — a Hodgkin–Huxley (1952) conductance model of the squid axon patch. Users vary injected-current amplitude and duration, test subthreshold vs suprathreshold responses, and inspect Na+ (m, h) and K+ (n) gate trajectories at the voltage peak.
-
-2) SYNAPSE LAB — a calcium-threshold teaching model of bidirectional plasticity. Stimulation frequency and pulse count shape a Ca2+ proxy; high accumulated Ca2+ yields LTP-like strengthening, moderate Ca2+ yields LTD-like weakening. Induction (weight) is deliberately separated from expression (test-pulse response scaled by receptor availability).
-
-3) MEMORY NET LAB — a Hopfield (1982) associative-memory network. Users store pixel patterns (including a drawable custom pattern), corrupt one with noise, and watch asynchronous updates descend an energy landscape to recover — or fail to recover — the original, including spurious attractors beyond capacity.
-
-4) FORGETTING & REPLAY (capstone experiment) — asks whether replaying older memories can protect them from being overwritten by newer learning in a bounded-weight network. Sweeping replay effort across seeds reveals a stability–plasticity trade-off with an interior sweet spot: no replay leaves old memories at ~69% while the newest is ~100%; moderate replay retains both at ~95%+; heavy replay pushes old retention to ~99% but drops the newest to ~79%. Results plot with mean ± SEM bands, auto-generate a research brief (question, method, results table, interpretation, limitations), and export CSV.
-
-5) TIMING LAB (STDP) — spike-timing-dependent plasticity. The same pre/post spike counts strengthen or weaken a synapse purely by millisecond order: causal pre→post pairings (Δt>0) potentiate through an exponential window (τ≈20 ms, Bi & Poo 1998), anti-causal pairings depress, and alternating/jittered schedules cancel — demonstrating that timing itself carries learning information beyond firing rate (Lab 2).
-
-All five labs feed one narrative mission sequence (Fire → Strengthen → Remember → Protect → Time it → Reflect) with an in-app concept check, model notes stating equations, assumptions and limitations, and an exportable lab report. Each lab also includes a computed experiment panel (strength–duration curve, protocol comparison table, Hopfield capacity sweep) and CSV export of raw traces for analysis in notebooks or spreadsheets.
-
-SCIENTIFIC HONESTY
-Lab 1 is the published biophysical model. Labs 2–3 are established simplified models; the app labels their assumptions and failure modes in the UI rather than overstating fidelity. Nothing here is diagnostic or clinical, and no patient data is used.
-
-IMPACT & AUDIENCE
-Built for high-school and introductory undergraduate neuroscience teaching: free, runs on any browser or school Chromebook, keyboard-operable controls, and readable trace summaries for learners who cannot perceive colour/plots alone.
-
-LIMITATIONS & NEXT STEPS
-Single-compartment, point-neuron simplifications throughout; plasticity is a phenomenological calcium rule, not a reaction-kinetics simulation. Next steps: classroom trials with think-aloud protocols, spaced-repetition prompts, and optional scripting (CSVs) of the Hodgkin–Huxley parameters.`;
-
-const CHECKLIST_ITEMS = [
-  'Deploy the app (Vercel / Netlify / GitHub Pages) and open the live link in a private window',
-  'Record a 2–3 minute demo: one spike, one LTP + one LTD run, one noisy recall',
-  'Capture screenshots of all three labs, ideally mid-recall',
-  'Copy the submission description (below) into the project page',
-  'Paste references (below) and add the model-notes screenshot',
-  'Submit at least 1 hour before the deadline and verify the link loads',
-  'Optional, afterwards: ArgosX Pro scan for Most Secure Build (starts ≥1 day early)',
-];
-
 function loadMissions(): Record<string, boolean> {
   try {
     const raw = localStorage.getItem('neuroscope-missions');
@@ -250,7 +211,7 @@ function Quiz({ onComplete }: { onComplete: () => void }) {
         <p className="outcome outcome-info" aria-live="polite">
           <strong>Mission 6 complete — Reflect. 🎉</strong>
           <p>
-            You answered all four concept checks. Revisit the labs and try to break each model on purpose: that is
+            You answered all six concept checks. Revisit the labs and try to break each model on purpose: that is
             where real understanding lives.
           </p>
         </p>
@@ -263,7 +224,6 @@ export default function App() {
   const [tab, setTab] = useState<TabId>('spike');
   const [missions, setMissions] = useState<Record<string, boolean>>(loadMissions);
   const [summaries, setSummaries] = useState<Record<TabId, string>>({ spike: '', synapse: '', memory: '', replay: '', stdp: '' });
-  const [checklist, setChecklist] = useState<Record<number, boolean>>({});
 
   useEffect(() => {
     try {
@@ -334,7 +294,6 @@ export default function App() {
             <a href="#missions">Missions</a>
             <a href="#notes">Model notes</a>
             <a href="#quiz">Concept check</a>
-            <a href="#kit">Submission kit</a>
             <a href="#references">References</a>
           </nav>
         </div>
@@ -541,54 +500,6 @@ export default function App() {
           <h2 className="section-title">Concept check — Reflect</h2>
           <p className="section-sub">Six questions that test the mechanisms, not vocabulary. Completing this finishes Mission 6.</p>
           <Quiz onComplete={() => completeMission('reflect')} />
-        </section>
-
-        <section className="block kit" id="kit">
-          <h2 className="section-title">Submission kit</h2>
-          <p className="section-sub">
-            Everything needed for the hackathon page: a ready-to-paste description, a pre-submission checklist, and
-            this app’s lab-report export for your materials.
-          </p>
-          <div className="card">
-            <h3>Pre-submission checklist</h3>
-            <ul className="checklist">
-              {CHECKLIST_ITEMS.map((item, i) => (
-                <li key={i}>
-                  <label>
-                    <input
-                      type="checkbox"
-                      checked={!!checklist[i]}
-                      onChange={(e) => setChecklist((c) => ({ ...c, [i]: e.target.checked }))}
-                    />
-                    <span>{item}</span>
-                  </label>
-                </li>
-              ))}
-            </ul>
-            <div className="btn-row">
-              <button type="button" className="btn" onClick={downloadReport}>
-                Download lab report (.md)
-              </button>
-              <button
-                type="button"
-                className="btn btn-ghost"
-                onClick={() => {
-                  void navigator.clipboard?.writeText(SUBMISSION_DESCRIPTION).catch(() => undefined);
-                }}
-              >
-                Copy description to clipboard
-              </button>
-            </div>
-            <p className="fine-print" style={{ marginTop: 10 }}>
-              Screenshot tip: capture Lab 3 mid-recall (energy still falling), Lab 1 during the undershoot, and
-              Lab 2 with HFS vs LFS side by side — judges reward visible mechanism.
-            </p>
-          </div>
-
-          <details className="card" style={{ marginTop: 16 }}>
-            <summary>Project description (copy-paste ready)</summary>
-            <pre>{SUBMISSION_DESCRIPTION}</pre>
-          </details>
         </section>
 
         <section className="block" id="references">
