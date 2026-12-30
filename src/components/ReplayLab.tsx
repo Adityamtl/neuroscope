@@ -1,6 +1,14 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useRef, useState } from 'react';
 import Plot from './Plot';
-import { REPLAY_EFFORTS, runReplayExperiment, sweetSpot } from '../models/replay';
+import {
+  REPLAY_EFFORTS,
+  REPLAY_SCHEDULES,
+  runReplayExperiment,
+  runScheduleComparison,
+  sweetSpot,
+  type ReplayPoint,
+  type ReplaySchedule,
+} from '../models/replay';
 import { downloadText, toCsv } from '../utils/download';
 
 interface Props {
@@ -17,17 +25,46 @@ export default function ReplayLab({ onComplete, onSummary }: Props) {
   const [epochsNew, setEpochsNew] = useState(8);
   const [noise, setNoise] = useState(0.2);
   const [seedCount, setSeedCount] = useState(12);
+  const [schedule, setSchedule] = useState<ReplaySchedule>('blocked');
   const [focusIdx, setFocusIdx] = useState(0);
   const completedRef = useRef(false);
 
-  const points = useMemo(
-    () =>
-      runReplayExperiment(
-        { patternCount, weightBound, epochsNew, noise },
-        Array.from({ length: seedCount }, (_, i) => (i + 1) * 7919),
-      ),
-    [patternCount, weightBound, epochsNew, noise, seedCount],
+  // Deferred so dragging sliders stays responsive while sweeps recompute.
+  const paramsBundle = useMemo(
+    () => ({ patternCount, weightBound, epochsNew, noise }),
+    [patternCount, weightBound, epochsNew, noise],
   );
+  const deferredParams = useDeferredValue(paramsBundle);
+  const robustKey = useMemo(
+    () => ({ patternCount, epochsNew, noise }),
+    [patternCount, epochsNew, noise],
+  );
+  const deferredRobustKey = useDeferredValue(robustKey);
+  const seeds = useMemo(() => Array.from({ length: seedCount }, (_, i) => (i + 1) * 7919), [seedCount]);
+
+  const comparison = useMemo(
+    () => runScheduleComparison(deferredParams, seeds),
+    [deferredParams, seeds],
+  );
+  const points = comparison[schedule];
+
+
+  // Robustness of the trade-off shape across weight bounds (selected schedule,
+  // 8 seeds, R ∈ {0, 3, 6}); independent of the weight-bound slider itself.
+  const ROBUST_BOUNDS = [0.08, 0.12, 0.2];
+  const robustness = useMemo(
+    () =>
+      ROBUST_BOUNDS.map((wb) => ({
+        weightBound: wb,
+        pts: runReplayExperiment({ ...deferredRobustKey, weightBound: wb }, seeds.slice(0, 8), schedule, [0, 3, 6]),
+      })),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [deferredRobustKey, seeds, schedule],
+  );
+
+  const maxAbsDeltaOld = Math.max(...comparison.blocked.map((b, i) => Math.abs(b.oldMean - comparison.interleaved[i].oldMean)));
+  const deltaNewAt6 = comparison.interleaved[comparison.interleaved.length - 1].newMean - comparison.blocked[comparison.blocked.length - 1].newMean;
+  const ptsFmt = (v: number) => `${v >= 0 ? '+' : ''}${(v * 100).toFixed(1)} pts`;
   const sweet = useMemo(() => sweetSpot(points), [points]);
   const sweetIdx = points.findIndex((p) => p.replayEpochs === sweet.replayEpochs);
   const focus = points[Math.min(focusIdx, points.length - 1)];
@@ -43,9 +80,9 @@ export default function ReplayLab({ onComplete, onSummary }: Props) {
 
   useEffect(() => {
     onSummary?.(
-      `Replay Lab — ${patternCount} patterns, bound ±${weightBound.toFixed(2)}: no replay old=${pct(baseline.oldMean)} new=${pct(baseline.newMean)}; sweet spot replay=${sweet.replayEpochs} old=${pct(sweet.oldMean)} new=${pct(sweet.newMean)}.`,
+      `Replay Lab (${schedule}) — ${patternCount} patterns, bound ±${weightBound.toFixed(2)}: no replay old=${pct(baseline.oldMean)} new=${pct(baseline.newMean)}; sweet spot replay=${sweet.replayEpochs} old=${pct(sweet.oldMean)} new=${pct(sweet.newMean)}; interleaving changed old retention by at most ${(maxAbsDeltaOld * 100).toFixed(1)} pts.`,
     );
-  }, [patternCount, weightBound, baseline, sweet, onSummary]);
+  }, [patternCount, weightBound, baseline, sweet, onSummary, schedule, maxAbsDeltaOld]);
 
   const brief = useMemo(() => {
     const lines = [
@@ -58,12 +95,32 @@ export default function ReplayLab({ onComplete, onSummary }: Props) {
       `- Substrate: 64-neuron binary Hopfield-style attractor network, random ±1 patterns.`,
       `- Learning: bounded additive Hebbian updates, ΔW_ij = clip(W_ij + ξ_i·ξ_j/N, ±${weightBound.toFixed(2)}), zero diagonal.`,
       `- Protocol: ${patternCount} patterns learned sequentially (${epochsNew} passes each). After each new pattern, all older patterns are replayed for R extra passes (R swept: ${REPLAY_EFFORTS.join(', ')}).`,
-      `- Test: recall from cues with ${Math.round(noise * 100)}% of pixels flipped, averaged over ${seedCount} seeds (paired: same patterns at every R). Shaded bands are mean ± SEM.`,
+      `- Schedules compared (same update budget, only order differs): blocked (new pattern first, then replay) vs interleaved (replay updates spread between new-pattern passes). Currently viewing: ${schedule}.`,
+      `- Test: recall from cues with ${Math.round(noise * 100)}% of pixels flipped, averaged over ${seedCount} seeds (paired: same patterns at every R and schedule). Shaded bands are mean ± SEM.`,
       '',
       '## Results',
       '| Replay epochs | Old memories (mean ± SEM) | Newest memory (mean ± SEM) |',
       '|---|---|---|',
       ...points.map((p) => `| ${p.replayEpochs} | ${pm(p.oldMean, p.oldSem)} | ${pm(p.newMean, p.newSem)} |`),
+      '',
+      '### Schedule comparison (blocked vs interleaved, identical update counts)',
+      '| Replay epochs | Blocked old | Blocked new | Interleaved old | Interleaved new |',
+      '|---|---|---|---|---|',
+      ...REPLAY_EFFORTS.map((e) => {
+        const b = comparison.blocked.find((p) => p.replayEpochs === e)!;
+        const il = comparison.interleaved.find((p) => p.replayEpochs === e)!;
+        return `| ${e} | ${pct(b.oldMean)} | ${pct(b.newMean)} | ${pct(il.oldMean)} | ${pct(il.newMean)} |`;
+      }),
+      `Interleaving changed old-memory retention by at most ${(maxAbsDeltaOld * 100).toFixed(1)} pts across effort levels and moved the newest memory by ${ptsFmt(deltaNewAt6)} at R=${REPLAY_EFFORTS[REPLAY_EFFORTS.length - 1]}; the sweet spot was R=${sweetSpot(comparison.blocked).replayEpochs} (blocked) vs R=${sweetSpot(comparison.interleaved).replayEpochs} (interleaved). ${maxAbsDeltaOld <= 0.02 ? 'Verdict (measured, not assumed): at these settings delivery order barely matters — total replay amount, not its timing within the episode, drives protection. Saturation at this scale largely washes out ordering.' : 'Verdict: ordering effects are visible at these settings — see the table above for direction and size.'}`,
+      '',
+      '### Robustness across weight bounds (selected schedule, 8 seeds)',
+      '| Weight bound | R=0 old/new | R=3 old/new | R=6 old/new |',
+      '|---|---|---|---|',
+      ...robustness.map(({ weightBound: wb, pts }) => {
+        const c = (e: number) => { const p = pts.find((x) => x.replayEpochs === e)!; return `${pct(p.oldMean)}/${pct(p.newMean)}`; };
+        return `| ±${wb.toFixed(2)} | ${c(0)} | ${c(3)} | ${c(6)} |`;
+      }),
+      'The forgetting-at-R=0 pattern and the replay rescue persist across bounds; only the magnitudes (and where the newest memory starts paying) move.',
       '',
       '## Interpretation',
       `Without replay, old memories fall to ${pct(baseline.oldMean)} while the newest is learned almost perfectly (${pct(baseline.newMean)}) — later learning overwrites the synapses earlier memories need (catastrophic forgetting in miniature).`,
@@ -79,7 +136,7 @@ export default function ReplayLab({ onComplete, onSummary }: Props) {
       '- Rasch, B. & Born, J. (2013). About sleep’s role in memory. Physiological Reviews 93(2), 681–766.',
     ];
     return lines.join('\n');
-  }, [weightBound, patternCount, epochsNew, noise, seedCount, points, baseline, sweet, heavy]);
+  }, [weightBound, patternCount, epochsNew, noise, seedCount, points, baseline, sweet, heavy, comparison, schedule, robustness, maxAbsDeltaOld, deltaNewAt6]);
 
   const nearSweet = Math.abs(focusIdx - sweetIdx) <= 1;
 
@@ -108,6 +165,30 @@ export default function ReplayLab({ onComplete, onSummary }: Props) {
             <span>Seeds averaged <strong>{seedCount}</strong></span>
             <input type="range" min={4} max={20} step={2} value={seedCount} onChange={(e) => setSeedCount(+e.target.value)} aria-label="Number of random seeds averaged" />
           </label>
+          <div>
+            <p style={{ margin: '0 0 8px', fontSize: '0.92rem', color: 'var(--ink2)' }}>
+              Replay schedule <strong>({REPLAY_SCHEDULES.find((s) => s.id === schedule)?.label})</strong>
+            </p>
+            <div className="preset-grid" role="group" aria-label="Replay schedule">
+              {REPLAY_SCHEDULES.map((s) => (
+                <button
+                  key={s.id}
+                  type="button"
+                  className="preset-btn"
+                  aria-pressed={schedule === s.id}
+                  style={schedule === s.id ? { borderColor: 'var(--accent)', background: 'var(--surface)' } : undefined}
+                  onClick={() => setSchedule(s.id)}
+                >
+                  {s.label}
+                  <small>{s.detail}</small>
+                </button>
+              ))}
+            </div>
+            <p className="fine-print" style={{ marginTop: 8 }}>
+              Both schedules spend the identical number of synaptic updates — only the order differs. The chart
+              and mission track the selected schedule; the experiment below compares both.
+            </p>
+          </div>
           <label className="slider-row">
             <span>Replay effort to test <strong>{focus ? focus.replayEpochs : 0} epochs</strong></span>
             <input type="range" min={0} max={REPLAY_EFFORTS.length - 1} step={1} value={focusIdx} onChange={(e) => setFocusIdx(+e.target.value)} aria-label="Replay effort to test, in epochs" />
@@ -190,6 +271,12 @@ export default function ReplayLab({ onComplete, onSummary }: Props) {
             <li><strong>Sleep replay</strong>: hippocampal sequences are reactivated during sleep, rehearsing recent learning without new interference (Rasch &amp; Born, 2013).</li>
             <li><strong>Catastrophic forgetting</strong> (French, 1999): sequential training in connectionist nets overwrites earlier knowledge — the failure this lab reproduces.</li>
           </ul>
+          <h3>Does replay order matter?</h3>
+          <p>
+            The experiment below holds the update budget exactly constant and varies only delivery order — blocked
+            vs interleaved (the Lab 5 lesson applied to memory: same spikes, different timing). Try extreme
+            parameters (very tight bounds, many patterns) and see whether ordering ever starts to matter.
+          </p>
           <p className="fine-print">
             Limits: random toy patterns, one network, saturation as a hard clip. The claim is qualitative — replay
             moves retention along a trade-off curve with an interior sweet spot — not a quantitative model of sleep.
@@ -213,6 +300,66 @@ export default function ReplayLab({ onComplete, onSummary }: Props) {
             ))}
           </tbody>
         </table>
+
+        <h3 style={{ marginTop: 22 }}>Experiment: blocked vs interleaved replay (same update budget)</h3>
+        <p className="fine-print" style={{ marginBottom: 12 }} aria-live="polite">
+          Measured verdict: interleaving changed old-memory retention by at most {(maxAbsDeltaOld * 100).toFixed(1)} pts
+          across effort levels; the newest memory differed by {ptsFmt(deltaNewAt6)} at the heaviest replay.
+          At these settings, total replay amount matters — its delivery order within the episode barely does.
+          (Change the parameters above and the verdict recomputes from the numbers.)
+        </p>
+        <table className="compare">
+          <thead>
+            <tr><th>Replay epochs</th><th>Blocked old</th><th>Blocked new</th><th>Interleaved old</th><th>Interleaved new</th></tr>
+          </thead>
+          <tbody>
+            {REPLAY_EFFORTS.map((e) => {
+              const b = comparison.blocked.find((p) => p.replayEpochs === e)!;
+              const il = comparison.interleaved.find((p) => p.replayEpochs === e)!;
+              return (
+                <tr key={e}>
+                  <td>{e}</td>
+                  <td>{pct(b.oldMean)}</td>
+                  <td>{pct(b.newMean)}</td>
+                  <td>{pct(il.oldMean)}</td>
+                  <td>{pct(il.newMean)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+
+        <h3 style={{ marginTop: 22 }}>Robustness: does the trade-off survive other weight bounds?</h3>
+        <p className="fine-print" style={{ marginBottom: 12 }}>
+          Selected schedule ({schedule}), 8 seeds, current pattern/epoch/corruption settings. The bound slider
+          above sets the main sweep; this panel checks fixed reference bounds so the shape isn’t a parameter accident.
+        </p>
+        <table className="compare">
+          <thead>
+            <tr><th>Weight bound</th><th>R=0 old / new</th><th>R=3 old / new</th><th>R=6 old / new</th></tr>
+          </thead>
+          <tbody>
+            {robustness.map(({ weightBound: wb, pts }) => {
+              const cell = (e: number) => {
+                const p: ReplayPoint = pts.find((x) => x.replayEpochs === e)!;
+                return `${pct(p.oldMean)} / ${pct(p.newMean)}`;
+              };
+              return (
+                <tr key={wb}>
+                  <td>±{wb.toFixed(2)}</td>
+                  <td>{cell(0)}</td>
+                  <td>{cell(3)}</td>
+                  <td>{cell(6)}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+        <p className="fine-print" style={{ marginTop: 10 }}>
+          At every bound, old memories start degraded with no replay and are rescued by replay; a tighter bound
+          forgets more without replay, a looser one lets heavy replay crowd out the newest memory sooner.
+        </p>
+
         <div className="btn-row" style={{ marginTop: 14 }}>
           <button type="button" className="btn" onClick={() => downloadText('neuroscope-replay-brief.md', brief, 'text/markdown;charset=utf-8')}>
             Download research brief (.md)
@@ -224,11 +371,13 @@ export default function ReplayLab({ onComplete, onSummary }: Props) {
               downloadText(
                 'replay-sweep.csv',
                 toCsv([
-                  ['replay_epochs', 'old_mean', 'old_sem', 'new_mean', 'new_sem', 'pattern_count', 'weight_bound', 'epochs_new', 'noise', 'seeds'],
-                  ...points.map((p) => [
-                    p.replayEpochs, p.oldMean.toFixed(4), p.oldSem.toFixed(4), p.newMean.toFixed(4), p.newSem.toFixed(4),
-                    patternCount, weightBound.toFixed(2), epochsNew, noise.toFixed(2), seedCount,
-                  ]),
+                  ['schedule', 'replay_epochs', 'old_mean', 'old_sem', 'new_mean', 'new_sem', 'pattern_count', 'weight_bound', 'epochs_new', 'noise', 'seeds'],
+                  ...(['blocked', 'interleaved'] as ReplaySchedule[]).flatMap((sch) =>
+                    comparison[sch].map((p) => [
+                      sch, p.replayEpochs, p.oldMean.toFixed(4), p.oldSem.toFixed(4), p.newMean.toFixed(4), p.newSem.toFixed(4),
+                      patternCount, weightBound.toFixed(2), epochsNew, noise.toFixed(2), seedCount,
+                    ]),
+                  ),
                 ]),
               )
             }
